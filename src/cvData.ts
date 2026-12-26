@@ -33,8 +33,8 @@ export const defaults: CvDetails = {
   activities: [
     ['졸업전시준비위원회', '건국대학교 산업디자인학과', '홍보팀장', '2026'],
     ['제58대 학생회', '건국대학교 산업디자인학과', '기획팀원', '2025'],
-    ['Collisionmontage', '전시', '기획팀원', '2024'],
-    ['Pearl In Shell', '아카이빙 전시', '기획팀원', '2022'],
+    ['Collisionmontage', '기획 전시', '기획팀원', '2024'],
+    ['Pearl In Shell', '기획 전시', '기획팀원', '2022'],
   ],
 }
 
@@ -57,8 +57,8 @@ As I bring what I observe into my work, I sometimes question my own way of seein
   activities: [
     ['Graduation Exhibition Committee', 'Industrial Design, Konkuk University', 'Publicity Team Lead'],
     ['58th Student Council', 'Industrial Design, Konkuk University', 'Planning Team Member'],
-    ['Collisionmontage', 'Exhibition', 'Planning Team Member'],
-    ['Pearl In Shell', 'Archival Exhibition', 'Planning Team Member'],
+    ['Collisionmontage', 'Curated Exhibition', 'Planning Team Member'],
+    ['Pearl In Shell', 'Curated Exhibition', 'Planning Team Member'],
   ],
 }
 
