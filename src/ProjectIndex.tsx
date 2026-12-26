@@ -1,6 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
 import { isBlock, indexField, matchesIndex, type Selection, isEmptySlot, label, type Archive, type Item } from './archive'
-import { disciplines } from './references'
 import { ProjectThumbnail } from './ui'
 
 type IndexProps = {
@@ -18,7 +17,7 @@ export function ProjectIndex({ archive, items, selection, select, list, setList,
   const projects = items.filter(i => !isEmptySlot(i))
   const galleries = projects.filter(i => isBlock(i) && i.gallery)
   const results = galleries.length && !selection.kind ? galleries : projects
-  const categories = [...new Set([...disciplines, ...projects.map(indexField.discipline)])]
+  const categories = [...new Set(projects.map(indexField.discipline))]
   // The last project in the selected category may be moved or deleted in another tab.
   useEffect(() => {
     if (selection.discipline && !categories.includes(selection.discipline)) {
