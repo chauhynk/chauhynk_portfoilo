@@ -286,5 +286,6 @@ button.danger:hover { background: #fcecec; }
 .cv-fields > :not(summary) { margin-top: 12px; }
 .cv-entry { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
 .cv-entry label { min-width: 0; }
-.cv-entry label:first-child, .cv-entry label:nth-child(2) { grid-column: 1 / -1; }
+form label[hidden] { display: none; }
+.cv-entry .wide { grid-column: 1 / -1; }
 .cv-entry button { justify-self: start; font-size: var(--text-xs); color: #982828; }

@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import type { Archive } from './archive'
-import { defaults, introduction, sections } from './cvData'
+import { CvLanguage } from './CvLanguage'
+import { cvContent, sections } from './cvData'
 import './cv.css'
 
 const Frame = createContext(0)
@@ -41,38 +42,43 @@ function Text({ children, delay = 0 }: { children: string, delay?: number }) {
 
 export function Cv({ archive }: { archive: Archive }) {
   const frame = useEntrance()
-  const details = archive.cvDetails ?? defaults
-  const about = archive.cv || (archive.cvDetails ? '' : introduction)
-  const { education, location, email, instagram } = details
+  const [english, setEnglish] = useState(false)
+  const { cv, about: koreanAbout, en } = cvContent(archive)
+  const about = (english && en.about) || koreanAbout
+  const education = (english && en.education) || cv.education
+  const location = (english && en.location) || cv.location
+  const { email, instagram } = cv
   return <Frame.Provider value={frame}>
-    <main className="cv" lang="ko" aria-label="윤찬혁 이력서">
+    <main className="cv" lang={english ? 'en' : 'ko'} aria-label={english ? archive.name + ' CV' : '윤찬혁 이력서'}>
       <div className="cv-top">
-        <h1><Text>윤찬혁</Text> <Text>{archive.name}</Text></h1>
-        <a href="#/"><ArrowLeft size="1em" aria-hidden="true"/>프로젝트</a>
+        <h1><span lang="ko"><Text>윤찬혁</Text></span> <span lang="en"><Text>{archive.name}</Text></span></h1>
+        <CvLanguage english={english} select={setEnglish}/>
+        <a href="#/"><ArrowLeft size="1em" aria-hidden="true"/>{english ? 'Projects' : '프로젝트'}</a>
       </div>
       <div className="cv-records">
-        {sections.map(({key, prefix, labels}, section) => {
-          const rows = details[key]
+        {sections.map(({key, prefix, labels: kr, en: translated}, section) => {
+          const labels = english ? translated : kr
+          const rows = cv[key]
           const delay = section * 3
           if (!rows.length) return null
           return <table key={key} aria-label={labels[0]}>
-            <thead><tr>{['번호', ...labels].map(label =>
+            <thead><tr>{[english ? 'Ref' : '번호', ...labels].map(label =>
               <th scope="col" key={label}><Text delay={delay}>{label}</Text></th>)}</tr></thead>
             <tbody>{rows.map((row, i) => <tr key={i}>
-              {[prefix + '.' + String(rows.length - i).padStart(2, '0'), ...row].map((text, j) =>
-                <td key={j}><Text delay={delay + Math.min(i + 1, 3)}>{text}</Text></td>)}
+              {[prefix + '.' + String(i + 1).padStart(2, '0'), ...row].map((text, j) =>
+                <td key={j}><Text delay={delay + Math.min(i + 1, 3)}>{(english && en[key][i]?.[j - 1]) || text}</Text></td>)}
             </tr>)}</tbody>
           </table>
         })}
       </div>
       <aside>
-        {about && <section><h2><Text>소개</Text></h2>
+        {about && <section><h2><Text>{english ? 'About' : '소개'}</Text></h2>
           {about.split(/\n\s*\n/).map((p, i) => <p key={i}><Text delay={Math.min(i + 1, 4)}>{p}</Text></p>)}
         </section>}
-        {education && <section><h2><Text delay={4}>학력</Text></h2>
+        {education && <section><h2><Text delay={4}>{english ? 'Education' : '학력'}</Text></h2>
           <p><Text delay={5}>{education}</Text></p>
         </section>}
-        {(location || email || instagram) && <section><h2><Text delay={6}>연락처</Text></h2>
+        {(location || email || instagram) && <section><h2><Text delay={6}>{english ? 'Contact' : '연락처'}</Text></h2>
           {location && <p><Text delay={7}>{location}</Text></p>}
           {email && <a href={'mailto:' + email}><Text delay={8}>{email}</Text></a>}
           {instagram && <a href={'https://www.instagram.com/' + encodeURIComponent(instagram) + '/'} target="_blank" rel="noreferrer">

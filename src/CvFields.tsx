@@ -1,48 +1,70 @@
 import { useState } from 'react'
 import type { Archive } from './archive'
-import { defaults, introduction, sections, type CvDetails } from './cvData'
+import { CvLanguage } from './CvLanguage'
+import { cvContent, sections, type CvDetails, type EnglishCv } from './cvData'
 
 export function readCv(data: FormData) {
   const field = (key: string) => String(data.get(key) ?? '').trim()
+  const english: EnglishCv = {
+    about: field('cvEn'), education: field('educationEn'), location: field('locationEn'),
+    projects: [], work: [], activities: [],
+  }
   const cvDetails: CvDetails = {
     education: field('education'), location: field('location'), email: field('email'),
-    instagram: field('instagram').replace(/^@/, ''), projects: [], work: [], activities: [],
+    instagram: field('instagram').replace(/^@/, ''), projects: [], work: [], activities: [], english,
   }
   for (const {key, labels} of sections) {
     const cells = data.getAll(key).map(cell => String(cell).trim())
-    for (let i = 0; i < cells.length; i += labels.length) {
-      const row = cells.slice(i, i + labels.length)
-      if (row.some(Boolean)) cvDetails[key].push(row)
+    const translations = data.getAll(key + 'En').map(cell => String(cell).trim())
+    const width = labels.length - 1
+    for (let i = 0; i < cells.length / labels.length; i++) {
+      const row = cells.slice(i * labels.length, (i + 1) * labels.length)
+      const translated = translations.slice(i * width, (i + 1) * width)
+      if (!row.some(Boolean) && !translated.some(Boolean)) continue
+      cvDetails[key].push(row.map((text, j) => text || translated[j] || ''))
+      english[key].push(translated)
     }
   }
   return { cv: field('cv'), cvDetails }
 }
 
-function Rows({ section, rows }: { section: typeof sections[number], rows: string[][] }) {
-  const { key, labels } = section
-  const [entries, setEntries] = useState(() => rows.map((row, id) => ({ id, row })))
+function Rows({ section, rows, translations, english }: {
+  section: typeof sections[number], rows: string[][], translations: string[][], english: boolean
+}) {
+  const { key, labels, en } = section
+  const [entries, setEntries] = useState(() => rows.map((row, id) => ({ id, row, translated: translations[id] })))
   return <details className="cv-fields">
-    <summary>{labels[0]} ({entries.length})</summary>
-    {entries.map(({ id, row }, i) => <div className="cv-entry" key={id}>
-      {labels.map((label, j) => <label key={label}>{label}
+    <summary>{english ? en[0] : labels[0]} ({entries.length})</summary>
+    {entries.map(({ id, row, translated }, i) => <div className="cv-entry" key={id}>
+      {labels.slice(0, -1).map((label, j) => <label className={j < 2 ? "wide" : undefined} hidden={english} key={label}>{label}
         <input name={key} defaultValue={row[j]} />
       </label>)}
+      {en.slice(0, -1).map((label, j) => <label className={j < 2 ? "wide" : undefined} hidden={!english} key={label}>{label}
+        <input name={key + 'En'} defaultValue={translated[j]} placeholder={row[j]} />
+      </label>)}
+      <label>{english ? 'Year' : '연도'}<input name={key} defaultValue={row[3]}/></label>
       <button type="button" onClick={() => setEntries(entries.filter(entry => entry.id !== id))}>{i+1}행 삭제</button>
     </div>)}
     <button className="secondary" type="button" onClick={() =>
-      setEntries([...entries, { id: (entries.at(-1)?.id ?? -1) + 1, row: [] }])}>+ 행 추가</button>
+      setEntries([...entries, { id: (entries.at(-1)?.id ?? -1) + 1, row: [], translated: [] }])}>+ 행 추가</button>
   </details>
 }
 
 export function CvFields({ profile }: { profile: Pick<Archive, 'cv' | 'cvDetails'> }) {
-  const cv = profile.cvDetails ?? defaults
+  const { cv, about, en } = cvContent(profile)
+  const [english, setEnglish] = useState(false)
   return <>
-    <label>CV 소개<textarea name="cv" defaultValue={profile.cv || (profile.cvDetails ? '' : introduction)} rows={8}/></label>
-    {sections.map(section => <Rows key={section.key} section={section} rows={cv[section.key]}/>)}
+    <CvLanguage english={english} select={setEnglish}/>
+    <label hidden={english}>CV 소개<textarea name="cv" defaultValue={about} rows={8}/></label>
+    <label hidden={!english}>CV About<textarea name="cvEn" defaultValue={en.about} rows={8}/></label>
+    {sections.map(section => <Rows key={section.key} section={section} rows={cv[section.key]}
+      translations={en[section.key]} english={english}/>)}
     <details className="cv-fields">
-      <summary>학력 및 연락처</summary>
-      <label>학력<textarea name="education" defaultValue={cv.education} rows={2}/></label>
-      <label>활동 지역<input name="location" defaultValue={cv.location}/></label>
+      <summary>{english ? 'Education & Contact' : '학력 및 연락처'}</summary>
+      <label hidden={english}>학력<textarea name="education" defaultValue={cv.education} rows={2}/></label>
+      <label hidden={english}>활동 지역<input name="location" defaultValue={cv.location}/></label>
+      <label hidden={!english}>Education<textarea name="educationEn" defaultValue={en.education} rows={2}/></label>
+      <label hidden={!english}>Location<input name="locationEn" defaultValue={en.location}/></label>
       <label>이메일<input name="email" type="email" defaultValue={cv.email}/></label>
       <label>Instagram<input name="instagram" defaultValue={cv.instagram}/></label>
     </details>
