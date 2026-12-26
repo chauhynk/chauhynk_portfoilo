@@ -1,11 +1,7 @@
 import { useEffect, useState } from 'react'
 import { App } from './App'
-import { emptyArchive } from './archive'
 import { configured, connect, publishedArchive, readSite, type Snapshot } from './backend'
 import { Admin } from './Admin'
-
-const demo = emptyArchive()
-demo.description = 'Reference images for layout preview. Open each project to see the original creator and source.'
 
 export function LiveSite() {
   const [snapshot, setSnapshot] = useState<Snapshot>()
@@ -47,7 +43,7 @@ export function LiveSite() {
   if (configured && !snapshot) return <div className="empty">
     {failed ? <><p>Could not load projects.</p><button className="secondary" onClick={() => location.reload()}>Retry</button></> : 'Loading…'}
   </div>
-  return <App readOnly initial={snapshot?.site ? publishedArchive(snapshot.site) : demo} />
+  return <App readOnly initial={publishedArchive(snapshot?.site ?? null)} />
 }
 
 export function PortfolioPages() {

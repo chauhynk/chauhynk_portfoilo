@@ -19,6 +19,7 @@ export interface Block {
   title: string
   credits?: string
   gallery?: string[]
+  projectId?: string
   discipline?: Discipline
   projectDate?: string
   description: string

@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { type Archive, type Block } from './archive'
+import { emptyArchive, type Archive, type Block } from './archive'
 import { type Discipline } from './references'
 
 // Only the browser-safe project URL and publishable key belong here.
@@ -25,7 +25,7 @@ export type Project = {
   cover: string
   images: string[]
 }
-export type Site = Pick<Archive, 'name' | 'title' | 'description' | 'cv'> & { projects: Project[] }
+export type Site = Pick<Archive, 'name' | 'title' | 'description' | 'cv'> & { projects: Project[], hiddenReferences?: string[] }
 export type Snapshot = { revision: number, site: Site | null }
 
 export async function readSite(client: SupabaseClient) {
@@ -38,12 +38,19 @@ export function imageUrl(path: string) {
   return url + '/storage/v1/object/public/' + bucket + '/' + path
 }
 
-export function publishedArchive({ projects, ...profile }: Site): Archive {
+export function publishedArchive(site: Site | null): Archive {
+  if (!site || (site.hiddenReferences && !site.projects.length)) {
+    const demo = emptyArchive()
+    demo.description = 'Reference images for layout preview. Open each project to see the original creator and source.'
+    demo.items = demo.items.filter(item => !site?.hiddenReferences?.includes(item.id))
+    return demo
+  }
+  const { projects, ...profile } = site
   const items = projects.flatMap(({ cover, images, ...meta }) => {
     const gallery = (images.length ? images : [cover]).map(imageUrl)
     const project: Block = { ...meta, kind: 'block', type: 'image', channels: [], content: imageUrl(cover), gallery }
     return [project, ...gallery.map((content, i) => ({
-      ...project, id: meta.id + '_' + i, gallery: undefined, content,
+      ...project, id: meta.id + '_' + i, projectId: meta.id, gallery: undefined, content,
     }))]
   })
   return { ...profile, items }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import {
   ArrowUpDown, Check, ChevronDown, Download, Ellipsis, LayoutGrid, List, Pencil, Plus,
   FileCode2, Link2, Square, SquareDashed, Trash2, Upload,
@@ -26,7 +26,12 @@ function path(id?: string, block?: string) {
   return '#/' + (id || '') + (block ? '/' + block : '')
 }
 
-export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean }) {
+type OwnerTools = {
+  header: ReactNode
+  actions: (item: Item, detail?: boolean) => ReactNode
+}
+
+export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: boolean, owner?: OwnerTools }) {
   const [local, setArchive] = useState(initial)
   const archive = readOnly ? initial : local
   const [view, setView] = useState(route)
@@ -74,6 +79,14 @@ export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
   }, [view.id])
+
+  // A live update can remove the project currently open in the viewer.
+  useEffect(() => {
+    if (readOnly && view.block && !active) {
+      history.replaceState(history.state, '', path(current?.id))
+      setView({ id: current?.id, block: undefined })
+    }
+  }, [readOnly, view.block, active, current?.id])
 
   function go(c?: Channel) {
     setFilter('All')
@@ -166,6 +179,7 @@ export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean
 
   return <>
     <header>
+      {owner?.header}
       {!readOnly && <>
         <Menu name="New" className="new" trigger={<><Plus size={19} /><span>New</span></>}>
           <button onClick={newBlock}><SquareDashed/>New block</button>
@@ -234,14 +248,14 @@ export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean
           </div>
         </div>
       </>}
-      {!current && list ? <ProjectTable items={visible} open={open} sort={sort}/> :
+      {!current && list ? <ProjectTable items={visible} open={open} sort={sort} actions={owner?.actions}/> :
       <section className={list ? 'collection list' : 'collection grid'} aria-label="Portfolio items">
         {visible.map(item => {
           const contents = list && isChannel(item) ? items.filter(entry => contains(entry, item)) : []
           const count = contents.length
           const unit = contents.some(isChannel) ? 'item' : 'block'
           const metadata = [item.discipline, item.projectDate?.slice(0, 4)].filter(Boolean).join(' · ')
-          return <button key={item.id} className={'tile ' + item.kind}
+          const tile = <button key={item.id} className={'tile ' + item.kind}
             aria-label={label(item)} aria-description={metadata || undefined} onClick={() => open(item)}>
             {!list ? <ProjectCard item={item} metadata={metadata} /> : isChannel(item) ? <>
               <span className="channel-swatch" style={{ borderColor: colors[item.color] }}/>
@@ -253,6 +267,10 @@ export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean
               <span className="kind">{item.type === 'placeholder' ? (isEmptySlot(item) ? 'Empty' : 'Project') : item.type}</span>
             </>}
           </button>
+          return owner && !list ? <div className="managed-tile" key={item.id}>
+            {tile}
+            {owner.actions(item)}
+          </div> : tile
         })}
       </section>}
       {!visible.length && <div className="empty">
@@ -263,6 +281,7 @@ export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean
     </main>
     {active && activeSource && isBlock(activeSource) && !editor && <Viewer key={active.id} block={active} blocks={sequence.includes(active) ? sequence : [active]}
       credits={active.credits?.trim() || name}
+      ownerActions={owner?.actions(active, true)}
       close={() => show()} navigate={show}
       isReference={active !== activeSource} readOnly={readOnly}
       edit={() => setEditor({ type: 'block', item: activeSource })} remove={() => askRemove(activeSource)}/>}

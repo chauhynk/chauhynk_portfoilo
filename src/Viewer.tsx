@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react'
 import { indexField, isEmptySlot, label, referenceFor, type Block } from './archive'
 import { Dialog, BlockArt } from './ui'
@@ -13,11 +13,12 @@ interface ViewerProps {
   navigate: (block: Block) => void
   readOnly: boolean
   isReference: boolean
+  ownerActions?: ReactNode
 }
 
 const previewDescription = 'This project explores how a single image changes as it moves between a printed page, a poster and a screen. Each study pairs the same photograph with a different scale of type. In some versions, the words sit quietly in the margin. In others, they cross the image and draw attention to details that might otherwise go unnoticed. Seen together, the studies trace how the eye moves from a line of text to a face, a shadow or the edge of a frame.'
 
-export function Viewer({ block, blocks, credits, close, edit, remove, navigate, readOnly, isReference }: ViewerProps) {
+export function Viewer({ block, blocks, credits, close, edit, remove, navigate, readOnly, isReference, ownerActions }: ViewerProps) {
   const reference = isReference ? referenceFor(block) : undefined
   const description = block.description.trim() || (reference ? previewDescription : '')
   const index = blocks.indexOf(block)
@@ -27,6 +28,7 @@ export function Viewer({ block, blocks, credits, close, edit, remove, navigate, 
   useEffect(() => {
     if (!multiple) return
     const keys = (e: KeyboardEvent) => {
+      if (document.querySelector('dialog.admin-dialog[open]')) return
       if (e.key === 'ArrowLeft') navigate(previous)
       if (e.key === 'ArrowRight') navigate(next)
     }
@@ -62,6 +64,7 @@ export function Viewer({ block, blocks, credits, close, edit, remove, navigate, 
       {block.type === 'link' && <a className="visit-link" href={block.content} target="_blank" rel="noopener noreferrer">
         Visit link <ArrowUpRight size={16}/>
       </a>}
+      {ownerActions}
       {!readOnly && <div className="edit-actions">
         <button className="secondary" onClick={edit}>
           <Pencil size={15}/>{isEmptySlot(block) ? 'Fill block' : 'Edit'}

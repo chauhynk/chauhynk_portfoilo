@@ -78,7 +78,9 @@ export function ProjectIndex({ archive, items, selection, select, list, setList,
   </div>
 }
 
-export function ProjectTable({ items, open, sort }: { items: Item[], open: (item: Item) => void, sort: ReactNode }) {
+export function ProjectTable({ items, open, sort, actions }: {
+  items: Item[], open: (item: Item) => void, sort: ReactNode, actions?: (item: Item) => ReactNode
+}) {
   return <table className="project-table" aria-label="Portfolio items">
     <thead><tr><th><div>Project{sort}</div></th><th>Discipline</th><th>Year</th></tr></thead>
     <tbody>{items.map(item => <tr key={item.id}>
@@ -87,7 +89,7 @@ export function ProjectTable({ items, open, sort }: { items: Item[], open: (item
         {label(item)}
       </button></td>
       <td>{item.discipline ?? '—'}</td>
-      <td>{item.projectDate?.slice(0, 4) ?? '—'}</td>
+      <td><div className="row-year">{item.projectDate?.slice(0, 4) ?? '—'}{actions?.(item)}</div></td>
     </tr>)}</tbody>
   </table>
 }

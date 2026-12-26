@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpRight, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, Ellipsis, LogOut, Pencil, Plus, Trash2, X } from 'lucide-react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { bucket, configured, connect, imageUrl, publish, readSite, type Project, type Site, type Snapshot, url } from './backend'
-import { imageTypes } from './archive'
+import { bucket, configured, connect, imageUrl, publish, publishedArchive, readSite, type Project, type Site, type Snapshot, url } from './backend'
+import { imageTypes, isBlock, label, type Item } from './archive'
+import { App } from './App'
 import { disciplines, type Discipline } from './references'
-import { Dialog } from './ui'
+import { Dialog, Menu } from './ui'
 import setupSql from '../supabase/setup.sql?raw'
 import './admin.css'
 
@@ -91,10 +92,10 @@ export function Admin() {
     } catch { setError('연결에 실패했습니다. 다시 시도하세요.') }
     finally { setBusy(false) }
   }
+  if (client && ready === 'owner' && initial) return <ManagedPortfolio db={client} initial={initial}/>
   return <div className="admin">
     <header><strong>Portfolio <span>/</span> Admin</strong>
       <a href={home} target="_blank" rel="noreferrer">View site <ArrowUpRight size={15}/></a>
-      {ready === 'owner' && <button onClick={() => client?.auth.signOut({ scope: 'local' })}>Sign out</button>}
     </header>
     {ready === 'loading' && <div className="empty">Connecting…</div>}
     {ready === 'offline' && <div className="empty"><p>Supabase 연결을 확인해 주세요.</p><button className="secondary" onClick={() => location.reload()}>Retry</button></div>}
@@ -108,7 +109,6 @@ export function Admin() {
         <button className="publish" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
     </section>}
-    {client && ready === 'owner' && initial && <Dashboard db={client} initial={initial}/>}
   </div>
 }
 
@@ -199,14 +199,23 @@ function ProjectForm({ project, save }: {project?: Project, save: (draft: Draft)
   </form>
 }
 
-function Dashboard({db, initial}: {db: SupabaseClient, initial: Snapshot}) {
+function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}) {
   const [state, setState] = useState(initial)
-  const [dialog, setDialog] = useState<'new' | 'profile' | 'delete' | 'edit'>()
+  const [dialog, setDialog] = useState<'new' | 'profile' | 'delete' | 'edit' | 'reference'>()
+  const [reference, setReference] = useState<Item>()
+  const [reset, setReset] = useState(0)
   const [selected, setSelected] = useState<Project>()
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
-  const site = state.site ?? initialSite
+  const archive = publishedArchive(state.site)
+  const preview = archive.showReferences
+  const site = preview ? initialSite : state.site ?? initialSite
+  useEffect(() => {
+    if (!status) return
+    const timer = window.setTimeout(() => setStatus(''), 4000)
+    return () => window.clearTimeout(timer)
+  }, [status])
   const files = db.storage.from(bucket)
   function open(type: typeof dialog, project?: Project) {
     if (busy) return
@@ -245,6 +254,11 @@ function Dashboard({db, initial}: {db: SupabaseClient, initial: Snapshot}) {
       publishing = true
       setBusy('Publishing…')
       const saved = await publish(db, state, next)
+      if (dialog === 'new' || (preview && !next.hiddenReferences)) {
+        history.replaceState(null, '', '#/')
+        setReset(value => value + 1)
+        window.scrollTo(0, 0)
+      }
       setState(saved)
       setDialog(undefined)
       setStatus('Published')
@@ -261,48 +275,77 @@ function Dashboard({db, initial}: {db: SupabaseClient, initial: Snapshot}) {
       setError(e instanceof Error ? e.message : '게시하지 못했습니다. 연결을 확인하세요.')
     } finally { setBusy('') }
   }
-  const title = dialog === 'profile' ? 'About & CV' : dialog === 'delete' ? 'Delete project?' : dialog === 'edit' ? 'Edit project' : 'New project'
-  return <main className="dashboard">
-    <div className="admin-tools">
-      <h1>Projects <span>{site.projects.length}</span></h1>
-      <button className="secondary" disabled={!!busy} onClick={() => open('profile')}>About & CV</button>
-      <button className="publish" disabled={!!busy} onClick={() => open('new')}><Plus size={17}/>New</button>
-    </div>
-    <p role="status">{busy || status || '게시한 변경 사항은 공개 포트폴리오에 바로 반영됩니다.'}</p>
-    {!dialog && error && <p role="alert">{error}</p>}
-    {!site.projects.length && <div className="empty">
-      <p>{state.site ? '아직 게시한 프로젝트가 없습니다.' : '첫 게시와 함께 기존 참고 이미지가 사라집니다.'}</p>
-      <button className="secondary" onClick={() => open('new')}>+ New project</button>
-    </div>}
-    {site.projects.map((p,i) => <div className="admin-row" key={p.id}>
-      <button className="edit-project" onClick={() => open('edit',p)}>
-        <PhotoPreview photo={p.cover}/><span>{p.title}<small>{p.discipline} · {p.projectDate.slice(0,4)}</small></span>
+  function actions(item: Item, detail = false) {
+    const id = isBlock(item) && item.projectId ? item.projectId : item.id
+    const index = site.projects.findIndex(p => p.id === id)
+    const project = site.projects[index]
+    if (!project && !preview) return null
+    const remove = () => {
+      if (project) open('delete', project)
+      else { setReference(item); open('reference') }
+    }
+    const buttons = <>
+      {project && <button className={detail ? 'secondary' : ''} disabled={!!busy} onClick={() => open('edit',project)}>
+        <Pencil size={15}/>Edit project
+      </button>}
+      {!detail && project && site.projects.length > 1 && <>
+        <button disabled={!!busy || index === 0} onClick={() => commit({...site, projects:reorder(site.projects,index,-1)})}><ArrowUp/>Move up</button>
+        <button disabled={!!busy || index === site.projects.length - 1} onClick={() => commit({...site, projects:reorder(site.projects,index,1)})}><ArrowDown/>Move down</button>
+      </>}
+      <button className={detail ? 'secondary danger' : 'danger'} disabled={!!busy} onClick={remove}>
+        <Trash2 size={15}/>{project ? 'Delete project' : 'Remove reference'}
       </button>
-      <Order index={i} length={site.projects.length} move={d=>commit({...site,projects:reorder(site.projects,i,d)})}/>
-      <button className="icon danger" aria-label={'Delete ' + p.title} onClick={()=>open('delete',p)}><Trash2 size={16}/></button>
-    </div>)}
-    {dialog && <Dialog title={title} className="admin-dialog" onClose={() => open(undefined)}>
-      <fieldset disabled={!!busy}>
-        {dialog === 'profile' ? <form onSubmit={e=>{
-          e.preventDefault()
-          const data = new FormData(e.currentTarget)
-          const value = (n: string) => String(data.get(n)).trim()
-          void commit({...site,name:value('name'),description:value('description'),cv:value('cv')})
-        }}>
-          <label>Name<input name="name" defaultValue={site.name} required pattern=".*\S.*" maxLength={60}/></label>
-          <label>Portfolio introduction<textarea name="description" defaultValue={site.description} rows={3}/></label>
-          <label>CV<textarea name="cv" defaultValue={site.cv} rows={9}/></label>
-          <button className="publish">Publish changes</button>
-        </form> : dialog === 'delete' ? <>
-          <p>‘{selected?.title}’ 프로젝트와 업로드한 이미지를 삭제합니다. 이 작업은 되돌릴 수 없습니다.</p>
-          <div className="actions">
-            <button className="secondary" onClick={()=>open(undefined)}>Cancel</button>
-            <button className="publish" onClick={()=>commit({...site,projects:site.projects.filter(p=>p.id!==selected?.id)})}>Delete</button>
-          </div>
-        </> : <ProjectForm project={selected} save={draft=>commit(site,draft)}/>}
-      </fieldset>
-      {busy && <p role="status">{busy}</p>}
-      {error && <p role="alert">{error}</p>}
-    </Dialog>}
-  </main>
+    </>
+    return detail ? <div className="edit-actions">{buttons}</div> :
+      <Menu name={'Manage ' + label(item)} className="project-menu" trigger={<Ellipsis size={19}/>}>{buttons}</Menu>
+  }
+  const header = <>
+    {(status || (busy && !dialog)) && <span className="publish-status" role="status">{busy || status}</span>}
+    <Menu name="Admin" className="owner-menu" trigger={<>Admin <ChevronDown size={14}/></>}>
+      <button onClick={() => open('profile')}><Pencil/>About & CV</button>
+      <button onClick={() => window.open(home, '_blank', 'noopener,noreferrer')}><ArrowUpRight/>View site</button>
+      <button disabled={!!busy} onClick={() => db.auth.signOut({ scope: 'local' })}><LogOut/>Sign out</button>
+    </Menu>
+    <button className="trigger" aria-haspopup="dialog" disabled={!!busy} onClick={() => open('new')}><Plus size={17}/>New</button>
+    <div className="separator"/>
+  </>
+  const title = dialog === 'profile' ? 'About & CV' : dialog === 'delete' ? 'Delete project?' :
+    dialog === 'reference' ? 'Remove reference?' : dialog === 'edit' ? 'Edit project' : 'New project'
+  return <>
+    <App key={reset} readOnly initial={archive} owner={{header, actions}}/>
+    <div className="admin">
+      {!dialog && error && <Dialog title="Publish error" onClose={() => setError('')}><p role="alert">{error}</p></Dialog>}
+      {dialog && <Dialog title={title} className="admin-dialog" onClose={() => open(undefined)}>
+        {preview && dialog !== 'reference' && <p className="preview-warning">처음 게시하면 참고 이미지가 모두 사라지고 직접 등록한 내용만 공개됩니다.</p>}
+        <fieldset disabled={!!busy}>
+          {dialog === 'profile' ? <form onSubmit={e=>{
+            e.preventDefault()
+            const data = new FormData(e.currentTarget)
+            const value = (n: string) => String(data.get(n)).trim()
+            void commit({...site,name:value('name'),description:value('description'),cv:value('cv')})
+          }}>
+            <label>Name<input name="name" defaultValue={site.name} required pattern=".*\S.*" maxLength={60}/></label>
+            <label>Portfolio introduction<textarea name="description" defaultValue={site.description} rows={3}/></label>
+            <label>CV<textarea name="cv" defaultValue={site.cv} rows={9}/></label>
+            <button className="publish">Publish changes</button>
+          </form> : dialog === 'reference' && reference ? <>
+            <p>‘{label(reference)}’ 참고 이미지를 공개 포트폴리오에서 제외합니다.</p>
+            <div className="actions">
+              <button className="secondary" onClick={()=>open(undefined)}>Cancel</button>
+              <button className="publish" onClick={() => commit({...site,
+                hiddenReferences: [...(state.site?.hiddenReferences ?? []), reference.id]})}>Remove</button>
+            </div>
+          </> : dialog === 'delete' ? <>
+            <p>‘{selected?.title}’ 프로젝트와 업로드한 이미지를 삭제합니다. 이 작업은 되돌릴 수 없습니다.</p>
+            <div className="actions">
+              <button className="secondary" onClick={()=>open(undefined)}>Cancel</button>
+              <button className="publish" onClick={()=>commit({...site,projects:site.projects.filter(p=>p.id!==selected?.id)})}>Delete</button>
+            </div>
+          </> : <ProjectForm project={selected} save={draft=>commit(site,draft)}/>}
+        </fieldset>
+        {busy && <p role="status">{busy}</p>}
+        {error && <p role="alert">{error}</p>}
+      </Dialog>}
+    </div>
+  </>
 }
