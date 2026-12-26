@@ -42,7 +42,7 @@ export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean
   const search = useRef<HTMLInputElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const { name, title } = archive
-  const preview = !readOnly && archive.showReferences
+  const preview = archive.showReferences
   const items = preview ? archive.items.map(previewItem) : archive.items
   const originals = new Map(archive.items.map(item => [item.id, item]))
   const channels = items.filter(isChannel)

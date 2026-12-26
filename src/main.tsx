@@ -1,14 +1,21 @@
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
-import { isEmptySlot, parseArchive, readArchive } from './archive'
+import { emptyArchive, isEmptySlot, parseArchive, readArchive } from './archive'
 import './style.css'
 
 const root = createRoot(document.getElementById('root')!)
 const published = document.getElementById('portfolio')?.textContent
 
 async function start() {
+  if (!published && import.meta.env.MODE === 'pages') {
+    const demo = emptyArchive()
+    demo.description = 'Reference images for layout preview. Open each project to see the original creator and source.'
+    root.render(<App initial={demo} readOnly />)
+    return
+  }
   const archive = published ? parseArchive(published) : await readArchive()
   if (published) {
+    archive.showReferences = false
     archive.items = archive.items.filter(item => !isEmptySlot(item))
   }
   root.render(<App initial={archive} readOnly={!!published} />)
