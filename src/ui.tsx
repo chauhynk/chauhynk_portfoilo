@@ -41,8 +41,9 @@ export function Dialog({ title, children, onClose, className = '' }: {
   useEffect(() => {
     const element = ref.current!
     element.showModal()
+    if (className === 'viewer') element.focus({ preventScroll: true })
     return () => element.close()
-  }, [])
+  }, [className])
   return <dialog ref={ref} className={className} aria-label={title}
     onCancel={e => { e.preventDefault(); onClose() }}
     onClick={e => { if (e.target === ref.current) onClose() }}>

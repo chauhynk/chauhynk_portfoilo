@@ -252,7 +252,7 @@ sup { font-size: var(--text-xs); font-weight: 400; transform: translateY(-3px); 
 .project-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .project-meta { font-size: var(--text-sm); line-height: 1.35; }
 .project-date, .channel-count { font-size: var(--text-xs); line-height: 1.35; }
-.intro .project-date, .viewer .project-date { display: block; margin-top: 8px; }
+.intro .project-date { display: block; margin-top: 8px; }
 .art, .image, .placeholder {
   display: block;
   width: 100%;
