@@ -22,9 +22,17 @@
 
 빌드된 편집기에서 **Export website**를 선택하면 작업이 담긴 읽기 전용 `portfolio.html`을 내려받습니다. 방문자 화면에서는 편집 메뉴와 빈 X 박스를 숨깁니다. 이 파일을 정적 호스팅에 올릴 때는 `index.html`로 이름을 바꾸면 됩니다. 작업을 수정하면 다시 내보내세요.
 
+## GitHub Pages 미리보기
+
+[포트폴리오 미리보기](https://chauhynk.github.io/chauhynk_portfoilo/)는 `main`에 푸시할 때 GitHub Actions가 `npm run build:pages`로 빌드해 배포합니다. [배포 기록](https://github.com/chauhynk/chauhynk_portfoilo/actions/workflows/pages.yml)에서 deploy가 성공하면 같은 주소를 새로고침하세요.
+
+처음 설정할 때는 [Settings → Pages](https://github.com/chauhynk/chauhynk_portfoilo/settings/pages)의 **Source**에서 **GitHub Actions**를 선택합니다. 첫 빌드가 이미 끝났다면 위 배포 기록에서 **Run workflow**를 선택하고 `main`으로 실행할 수 있습니다.
+
+공개 화면은 저장소의 참고 이미지로 구성한 읽기 전용 시안입니다. 브라우저에 저장한 개인 작업을 읽지 않습니다. 각 이미지의 원작자와 출처는 상세 화면에서 확인할 수 있습니다. ABC Areal 파일은 배포물에서 제외하며, 기기에 설치된 서체나 대체 서체를 사용합니다.
+
 ## 로컬 실행
 
-ABC Areal 웹폰트 파일은 라이선스에 따라 Git에서 제외했습니다. 같은 서체로 빌드하려면 [Dinamo](https://abcdinamo.com/typefaces/areal)에서 사용 권한을 확인하고 웹폰트를 `src/fonts/ABCAreal.woff2`에 넣어 주세요. 파일이 없으면 빌드 시 경고가 표시되며, 브라우저는 로컬에 설치된 서체나 대체 서체를 사용합니다.
+ABC Areal 웹폰트 파일은 라이선스에 따라 Git에서 제외했습니다. 같은 서체로 빌드하려면 [Dinamo](https://abcdinamo.com/typefaces/areal)에서 사용 권한을 확인하고 웹폰트를 `src/fonts/ABCAreal.woff2`에 넣어 주세요. 파일이 없으면 브라우저는 로컬에 설치된 서체나 대체 서체를 사용합니다.
 
 Node.js 22.12 이상에서 프로젝트 루트로 이동해 실행합니다.
 
