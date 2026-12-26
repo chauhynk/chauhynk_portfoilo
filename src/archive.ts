@@ -56,13 +56,13 @@ export function matchesIndex(item: Item, selection: Selection) {
 
 const profile = {
   name: 'Yun Chanhyeok',
-  title: 'Project index',
+  title: 'Projects',
   description: 'Independent design practice working across visual identity, printed matter and digital spaces.',
 }
 
 function upgradeProfile(archive: Archive): Archive {
-  if (archive.name === '윤찬혁' && archive.title === profile.title) {
-    return { ...archive, name: profile.name }
+  if (archive.title === 'Project index' && (archive.name === '윤찬혁' || archive.name === profile.name)) {
+    return { ...archive, name: profile.name, title: profile.title }
   }
   if (archive.name === 'Chauhynk' && archive.title === 'Portfolio' && !archive.description) {
     return { ...archive, ...profile }
