@@ -289,7 +289,8 @@ export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean
       </div>}
     </main>
     {active && activeSource && isBlock(activeSource) && !editor && <Viewer key={active.id} block={active} blocks={sequence.includes(active) ? sequence : [active]}
-      addedBy={name === '윤찬혁' ? 'Yun Chanhyeok' : name} close={() => show()} navigate={show}
+      credits={active.credits?.trim() || (name === '윤찬혁' ? 'Yun Chanhyeok' : name)}
+      close={() => show()} navigate={show}
       isReference={active !== activeSource} readOnly={readOnly}
       edit={() => setEditor({ type: 'block', item: activeSource })} remove={() => askRemove(activeSource)}/>}
     {editor?.type === 'profile' && <ProfileEditor archive={archive} save={data => commit(data)} close={close}/>}

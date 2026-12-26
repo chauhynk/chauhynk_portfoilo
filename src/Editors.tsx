@@ -220,6 +220,7 @@ export function BlockEditor({ block, channels, current, save, ...actions }: Acti
     if (type === 'link' && !validLink(value)) return setError('Enter a full URL starting with https:// or http://.')
     save({ kind: 'block', id: block?.id ?? itemId(), type: placeholder ? 'placeholder' : type, channels: selected,
       ...projectFields(data),
+      credits: String(data.get('credits')).trim() || undefined,
       content: value, title, description: String(data.get('description')).trim() })
   }
   return <Dialog title={editing ? 'Edit block' : block ? 'Fill block' : 'New block'} onClose={actions.close}>
@@ -240,6 +241,8 @@ export function BlockEditor({ block, channels, current, save, ...actions }: Acti
       <label>Title<input name="title" defaultValue={block?.title} maxLength={160} placeholder="Optional" /></label>
       <ProjectFields item={block} />
       <label>Description<textarea name="description" defaultValue={block?.description} placeholder="Optional" rows={2} /></label>
+      <label>Credits<textarea name="credits" defaultValue={block?.credits} rows={2}
+        placeholder="One name and role per line" /></label>
       {channels.length > 0 && <Connections channels={channels} selected={selected} setSelected={setSelected} />}
       <Footer {...actions} action={editing ? 'Save changes' : 'Add block'} />
     </form>

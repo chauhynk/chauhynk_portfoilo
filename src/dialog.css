@@ -129,7 +129,7 @@ button.danger:hover { background: #fcecec; }
 .viewer .dialog-body {
   padding: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 18.75rem;
+  grid-template-columns: minmax(0, 1fr) 351px;
   height: calc(100dvh - 2 * var(--viewer-inset));
 }
 .viewer-nav, .viewer .dialog-body > .close {
@@ -160,23 +160,24 @@ button.danger:hover { background: #fcecec; }
 .viewer aside {
   margin-block: 14px;
   border-left: 1px solid #f0f0f0;
-  padding: 16px 28px 16px 16px;
+  padding: 20px;
   overflow-y: auto;
   min-width: 0;
   letter-spacing: normal;
 }
-.viewer h2 { font-size: 1rem; line-height: 1.45; font-weight: 400; }
-.viewer .project-description { margin: 4px 0 0; font-size: .75rem; line-height: 1.45; }
+.viewer h2 { font-size: var(--text-lg); line-height: 1.45; font-weight: 400; }
+.viewer .project-description { margin: 5px 0 0; font-size: var(--text-sm); line-height: 1.45; }
 .project-description a { color: inherit; text-underline-offset: 2px; }
-.project-details { margin: 10px 0 0; font-size: .65625rem; line-height: 1.35; color: #696969; }
+.project-details { margin: 15px 0 0; font-size: var(--text-xs); line-height: 1.35; color: #696969; }
 .project-details div {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 1px 0;
-  border-bottom: 1px solid #f5f5f5;
+  padding-bottom: 2px;
+  border-bottom: 1px solid #f7f7f7;
 }
-.project-details dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.project-details div + div { margin-top: 2px; }
+.project-details dd { margin: 0; text-align: right; white-space: pre-line; overflow-wrap: anywhere; }
 .project-details div:not(:first-child) dd { font-weight: 700; color: #333; }
 .visit-link { color: var(--ink); padding: 0; margin-top: 8px; }
 .edit-actions { margin: 20px 0; justify-content: space-between; }
@@ -201,9 +202,6 @@ button.danger:hover { background: #fcecec; }
     border-top: 1px solid #f0f0f0;
     overflow-y: visible;
   }
-  .viewer h2 { font-size: var(--text-lg); }
-  .viewer .project-description { font-size: var(--text-sm); }
-  .project-details { font-size: var(--text-xs); }
 }
 .project-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .project-fields select, .project-fields input { height: 45px; min-width: 0; font-family: inherit; color: inherit; }

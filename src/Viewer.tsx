@@ -6,7 +6,7 @@ import { Dialog, BlockArt } from './ui'
 interface ViewerProps {
   block: Block
   blocks: Block[]
-  addedBy: string
+  credits: string
   close: () => void
   edit: () => void
   remove: () => void
@@ -17,7 +17,7 @@ interface ViewerProps {
 
 const previewDescription = 'This project explores how a single image changes as it moves between a printed page, a poster and a screen. Each study pairs the same photograph with a different scale of type. In some versions, the words sit quietly in the margin. In others, they cross the image and draw attention to details that might otherwise go unnoticed. Seen together, the studies trace how the eye moves from a line of text to a face, a shadow or the edge of a frame.'
 
-export function Viewer({ block, blocks, addedBy, close, edit, remove, navigate, readOnly, isReference }: ViewerProps) {
+export function Viewer({ block, blocks, credits, close, edit, remove, navigate, readOnly, isReference }: ViewerProps) {
   const reference = isReference ? referenceFor(block) : undefined
   const description = block.description.trim() || (reference ? previewDescription : '')
   const index = blocks.indexOf(block)
@@ -52,8 +52,8 @@ export function Viewer({ block, blocks, addedBy, close, edit, remove, navigate, 
           <dt>Added</dt>
           <dd>{block.projectDate ? <time dateTime={block.projectDate}>{block.projectDate.replaceAll('-', '/')}</time> : '—'}</dd>
         </div>
-        <div><dt>By</dt><dd>{addedBy}</dd></div>
         <div><dt>Category</dt><dd>{indexField.discipline(block)}</dd></div>
+        <div><dt>Credits</dt><dd>{credits}</dd></div>
       </dl>
       {block.type === 'link' && <a className="visit-link" href={block.content} target="_blank" rel="noopener noreferrer">
         Visit link <ArrowUpRight size={16}/>
