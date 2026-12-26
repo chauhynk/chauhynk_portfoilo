@@ -11,7 +11,7 @@
   grid-template-rows: auto 1fr;
   gap: 3.8em 1.35em;
   padding-top: 1.65em;
-  font-size: clamp(14px, .92vw, 19px);
+  font-size: 16px;
   line-height: 1.42;
   letter-spacing: -.015em;
   font-variant-numeric: tabular-nums;
@@ -50,7 +50,7 @@
 .cv table + table { margin-top: 4em; }
 .cv th, .cv td { vertical-align: top; padding: 0 1em 0 0; }
 .cv th { font-weight: 400; padding-bottom: .63em; border-bottom: 1px solid #c8c8c8; }
-@media (min-width: 701px) {
+@media (min-width: 731px) {
   .cv tr:first-child td { padding-top: .6em; }
 }
 .cv th:first-child { width: var(--cv-ref); }
@@ -64,13 +64,13 @@
   .cv { --cv-ref: 3.6em; --cv-end: 0px; --cv-year: 3em; grid-template-columns: minmax(0, 1fr) 18em; }
   .cv td { padding-bottom: .45em; }
 }
-@media (max-width: 960px) {
+@media (max-width: 1060px) {
   .cv { display: flex; flex-direction: column; gap: 3em; }
   .cv aside { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5em; }
   .cv aside section:first-child { grid-row: span 2; }
   .cv aside section + section { margin-top: 0; }
 }
-@media (max-width: 700px) {
+@media (max-width: 730px) {
   .cv { --cv-ref: 3.25em; gap: 2.6em; }
   .cv-top { grid-template-columns: var(--cv-ref) 1fr auto auto; }
   .cv h1 { grid-column: 1 / 3; }
@@ -87,7 +87,7 @@
   .cv td:nth-child(3), .cv td:nth-child(4) { grid-column: 2 / -1; color: #555; }
   .cv tbody tr { margin-top: .9em; }
 }
-@media (max-width: 360px) {
+@media (max-width: 380px) {
   .cv-top { grid-template-columns: var(--cv-ref) 1fr auto; row-gap: 1.25em; }
   .cv h1 { grid-column: 1 / -1; }
   .cv-language { grid-column: 2; }
