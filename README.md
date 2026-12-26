@@ -48,11 +48,11 @@
 
 처음 설정할 때는 [Settings → Pages](https://github.com/chauhynk/chauhynk_portfoilo/settings/pages)의 **Source**에서 **GitHub Actions**를 선택합니다. 첫 빌드가 이미 끝났다면 위 배포 기록에서 **Run workflow**를 선택하고 `main`으로 실행할 수 있습니다.
 
-최초 게시 전에는 저장소의 참고 이미지로 구성한 읽기 전용 시안이 보입니다. 브라우저에 저장한 개인 작업을 읽지 않습니다. 각 이미지의 원작자와 출처는 상세 화면에서 확인할 수 있습니다. ABC Areal 파일은 배포물에서 제외하며, 기기에 설치된 서체나 대체 서체를 사용합니다.
+최초 게시 전에는 저장소의 참고 이미지로 구성한 읽기 전용 시안이 보입니다. 브라우저에 저장한 개인 작업을 읽지 않습니다. 각 이미지의 원작자와 출처는 상세 화면에서 확인할 수 있습니다. 배포 사이트는 영문에 ABC Areal, 한글에 Noto Sans KR을 사용합니다. 두 웹폰트는 사이트에서 직접 제공하고 한글은 필요한 글자 범위만 불러옵니다.
 
 ## 로컬 실행
 
-ABC Areal 웹폰트 파일은 라이선스에 따라 Git에서 제외했습니다. 같은 서체로 빌드하려면 [Dinamo](https://abcdinamo.com/typefaces/areal)에서 사용 권한을 확인하고 웹폰트를 `src/fonts/ABCAreal.woff2`에 넣어 주세요. 파일이 없으면 브라우저는 로컬에 설치된 서체나 대체 서체를 사용합니다.
+ABC Areal 웹폰트 파일은 라이선스에 따라 Git에서 제외했습니다. `npm run build:pages`는 파일이 없으면 Are.na의 ABC Areal 웹폰트를 받아 SHA-256을 확인합니다. 직접 설치하려면 [Dinamo](https://abcdinamo.com/typefaces/areal)에서 사용 권한을 확인하고 웹폰트를 `src/fonts/ABCAreal.woff2`에 넣어 주세요. 로컬 편집기에서 파일이 없으면 브라우저는 로컬에 설치된 서체나 대체 서체를 사용합니다.
 
 Node.js 22.12 이상에서 프로젝트 루트로 이동해 실행합니다.
 

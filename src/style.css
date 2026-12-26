@@ -1,8 +1,11 @@
+@import '@fontsource-variable/noto-sans-kr';
 @import './dialog.css';
 @import './project-index.css';
 
 @font-face {
   font-family: 'ABC Areal';
+  /* Let the browser request the right Korean subsets before Areal finishes loading. */
+  unicode-range: U+0000-10FF, U+1200-2FFF, U+FB00-FB06;
   src: url('./fonts/ABCAreal.woff2') format('woff2'),
        local('ABC Areal Superfamily Variable Regular'),
        local('ABCArealSuperfamilyVariable-Regular');
@@ -31,11 +34,12 @@
   --space: clamp(22px, 4.6vw, 84px);
   color: var(--ink);
   background-color: white;
-  font: 16px/1.45 'ABC Areal', 'Areal Fallback', Arial, Helvetica, sans-serif;
+  font: 16px/1.45 'ABC Areal', 'Noto Sans KR Variable', 'Areal Fallback', Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 * { box-sizing: border-box; }
 body, h1, h2, h3, p, fieldset { margin: 0; }
+select { font-family: inherit; }
 button, input, textarea { font: inherit; letter-spacing: inherit; color: inherit; }
 button {
   border: 0;

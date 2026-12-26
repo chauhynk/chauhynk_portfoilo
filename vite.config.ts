@@ -6,9 +6,14 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
-    viteSingleFile(),
-    // Keep the licensed font out of public builds and support fresh clones.
-    (mode === 'pages' || !existsSync('src/fonts/ABCAreal.woff2')) && {
+    // Keep offline exports self-contained. Both Pages routes share on-demand font assets.
+    viteSingleFile({
+      overrideConfig: mode === 'pages' ? {
+        base: '/',
+        build: { assetsInlineLimit: file => !file.endsWith('.woff2'), cssCodeSplit: false },
+      } : {},
+    }),
+    !existsSync('src/fonts/ABCAreal.woff2') && {
       name: 'local-font-fallback',
       enforce: 'pre',
       transform(css, id) {
