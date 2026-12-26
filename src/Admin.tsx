@@ -1,3 +1,4 @@
+import { CvFields, readCv } from './CvFields'
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, Ellipsis, LogOut, Pencil, Plus, Trash2, X } from 'lucide-react'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -400,11 +401,11 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
             e.preventDefault()
             const data = new FormData(e.currentTarget)
             const value = (n: string) => String(data.get(n)).trim()
-            void commit({...site,name:value('name'),description:value('description'),cv:value('cv')})
+            void commit({...site,name:value('name'),description:value('description'),...readCv(data)})
           }}>
             <label>Name<input name="name" defaultValue={site.name} required pattern=".*\S.*" maxLength={60}/></label>
             <label>Portfolio introduction<textarea name="description" defaultValue={site.description} rows={3}/></label>
-            <label>CV<textarea name="cv" defaultValue={site.cv} rows={9}/></label>
+            <CvFields profile={site}/>
             <button className="publish">Publish changes</button>
           </form> : dialog === 'reference' && reference ? <>
             <p>‘{label(reference)}’ 참고 이미지를 공개 포트폴리오에서 제외합니다.</p>

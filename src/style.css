@@ -69,6 +69,7 @@ header {
   padding: 0 clamp(20px, 2.7vw, 58px);
 }
 input::placeholder, textarea::placeholder { color: var(--ink); opacity: 1; }
+.about-link { text-decoration: none; }
 .about-link:hover { text-decoration: underline; text-underline-offset: .15em; }
 .trigger {
   display: flex;

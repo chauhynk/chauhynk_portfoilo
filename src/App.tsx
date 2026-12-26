@@ -10,13 +10,14 @@ import {
 import { BlockArt, Dialog, Menu, ProjectCard, ProjectDate, ReferenceCredit } from './ui'
 import { BlockEditor, ChannelContents, ChannelEditor, ProfileEditor } from './Editors'
 import { ProjectIndex, ProjectTable } from './ProjectIndex'
+import { Cv } from './Cv'
 import { Viewer } from './Viewer'
 
 const filters = ['All', 'Channels', 'Blocks'] as const
 type Filter = typeof filters[number]
 const orders = ['Newest first', 'Oldest first', 'Name A–Z'] as const
 type Order = typeof orders[number]
-type Editor = { type: 'profile' | 'connections' | 'about' } | { type: 'channel', item?: Channel } | { type: 'block', item?: Block }
+type Editor = { type: 'profile' | 'connections' } | { type: 'channel', item?: Channel } | { type: 'block', item?: Block }
 type Confirmation = { title: string, body: string, action: string, confirm: () => void }
 function route() {
   const [, id, block] = location.hash.split('/')
@@ -51,6 +52,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
   const channels = items.filter(isChannel)
   const blocks = items.filter(isBlock)
   const current = channels.find(c => c.id === view.id)
+  const showCv = view.id === 'cv' && !view.block
   const active = blocks.find(b => b.id === view.block)
   const hasGalleries = blocks.some(block => block.gallery)
   const indexItems = hasGalleries ? blocks.filter(b => b.gallery) : items
@@ -63,8 +65,8 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
   const blanks = archive.items.filter(isEmptySlot).length
 
   useEffect(() => {
-    document.title = name + ' / ' + (current?.title ?? title)
-  }, [name, title, current])
+    document.title = name + ' / ' + (showCv ? 'CV' : current?.title ?? title)
+  }, [name, title, current, showCv])
   useEffect(() => {
     const change = () => {
       const next = route()
@@ -165,6 +167,8 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
       setError('Choose a valid exported portfolio file (.json).')
     }
   }
+  if (showCv) return <Cv archive={archive}/>
+
   const newBlock = () => setEditor({ type: 'block' })
   const newChannel = () => setEditor({ type: 'channel' })
   const connect = () => setEditor({ type: 'connections' })
@@ -206,7 +210,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
         </Menu>
         <input type="file" ref={file} hidden accept=".json,application/json" onChange={load}/>
       </>}
-      <button className="trigger about-link" aria-haspopup="dialog" onClick={() => setEditor({ type: 'about' })}>About</button>
+      <a className="trigger about-link" href="#/cv">About</a>
     </header>
     <main className={current ? 'channel-page' : 'index-page'}>
       {!current ? <ProjectIndex archive={archive} items={items}
@@ -285,10 +289,6 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
       close={() => show()} navigate={show}
       isReference={active !== activeSource} readOnly={readOnly}
       edit={() => setEditor({ type: 'block', item: activeSource })} remove={() => askRemove(activeSource)}/>}
-    {editor?.type === 'about' && <Dialog className="about" title={name} onClose={close}>
-      <h3>Curriculum vitae</h3>
-      <p>{archive.cv || 'Coming soon.'}</p>
-    </Dialog>}
     {editor?.type === 'profile' && <ProfileEditor archive={archive} save={data => commit(data)} close={close}/>}
     {editor?.type === 'connections' && current && <ChannelContents archive={archive} channel={current}
       close={close} save={data => commit(data, () => setFilter('All'))}/>}

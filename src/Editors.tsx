@@ -1,3 +1,4 @@
+import { CvFields, readCv } from './CvFields'
 import { useRef, useState, type FormEvent } from 'react'
 import { Check, ImagePlus, Link2, Type, Upload, Trash2 } from 'lucide-react'
 import { colors, contains, imageTypes, isChannel, isEmptySlot, label, validLink, type Archive, type Block, type Channel, type Color } from './archive'
@@ -170,12 +171,12 @@ export function ProfileEditor({ archive, save, close }: Actions & { archive: Arc
       e.preventDefault()
       const data = new FormData(e.currentTarget)
       save({ ...archive, name: String(data.get('name')).trim(), title: String(data.get('title')).trim(),
-        description: String(data.get('description')).trim(), cv: String(data.get('cv')).trim() || undefined })
+        description: String(data.get('description')).trim(), ...readCv(data) })
     }}>
       <label>Display name<input name="name" defaultValue={archive.name} maxLength={60} required pattern=".*\S.*" /></label>
       <label>Portfolio title<input name="title" defaultValue={archive.title} maxLength={90} required pattern=".*\S.*" /></label>
       <label>Portfolio introduction<textarea name="description" defaultValue={archive.description} placeholder="Optional" /></label>
-      <label>CV<textarea name="cv" defaultValue={archive.cv} rows={6} placeholder="Shown in About" /></label>
+      <CvFields profile={archive}/>
       <Footer close={close} action="Save changes" />
     </form>
   </Dialog>

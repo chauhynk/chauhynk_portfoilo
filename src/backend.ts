@@ -26,7 +26,7 @@ export type Project = {
   cover: string
   images: string[] // Ordered storage paths and YouTube/Vimeo URLs
 }
-export type Site = Pick<Archive, 'name' | 'title' | 'description' | 'cv'> & {
+export type Site = Pick<Archive, 'name' | 'title' | 'description' | 'cv' | 'cvDetails'> & {
   projects: Project[]
   hiddenReferences?: string[]
   customCategories?: string[]

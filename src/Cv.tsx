@@ -1,0 +1,85 @@
+import { createContext, useContext, useEffect, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import type { Archive } from './archive'
+import { defaults, introduction, sections } from './cvData'
+import './cv.css'
+
+const Frame = createContext(0)
+const duration = 1100
+const interval = 55
+
+function useEntrance() {
+  const [frame, setFrame] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches ? Infinity : 0)
+  useEffect(() => {
+    if (frame === Infinity) return
+    const start = performance.now()
+    const timer = window.setInterval(() => {
+      const elapsed = performance.now() - start
+      if (elapsed >= duration) clearInterval(timer)
+      setFrame(elapsed >= duration ? Infinity : Math.floor(elapsed / interval))
+    }, interval)
+    return () => clearInterval(timer)
+  }, [])
+  return frame
+}
+
+// Keep the original glyph in the line box so the animation never changes wrapping.
+function Text({ children, delay = 0 }: { children: string, delay?: number }) {
+  const tick = useContext(Frame) - delay
+  if (tick >= 12) return children
+  return <>{Array.from(children, (char, i) => {
+    const seed = i * 7 + char.charCodeAt(0)
+    const reveal = 2 + Math.floor(7 * i / children.length) + seed % 4
+    if (tick >= reveal) return char
+    const pool = /[가-힣]/.test(char) ? 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ' :
+      /[0-9]/.test(char) ? '0123456789' : /[iljIft]/.test(char) ? 'iljt' :
+      /[a-z]/.test(char) ? 'abcdeknosuvxyz' : /[A-Z]/.test(char) ? 'ABCDEFHKLNRSTVXZ' : ''
+    if (!pool) return char
+    return <span key={i} className="cv-glyph">{char}<span aria-hidden="true">{pool[(seed + (tick + 10) * (seed % 5 + 1)) % pool.length]}</span></span>
+  })}</>
+}
+
+export function Cv({ archive }: { archive: Archive }) {
+  const frame = useEntrance()
+  const details = archive.cvDetails ?? defaults
+  const about = archive.cv || (archive.cvDetails ? '' : introduction)
+  const { education, location, email, instagram } = details
+  return <Frame.Provider value={frame}>
+    <main className="cv" lang="ko" aria-label="윤찬혁 이력서">
+      <div className="cv-top">
+        <h1><Text>윤찬혁</Text> <Text>{archive.name}</Text></h1>
+        <a href="#/"><ArrowLeft size="1em" aria-hidden="true"/>프로젝트</a>
+      </div>
+      <div className="cv-records">
+        {sections.map(({key, prefix, labels}, section) => {
+          const rows = details[key]
+          const delay = section * 3
+          if (!rows.length) return null
+          return <table key={key} aria-label={labels[0]}>
+            <thead><tr>{['번호', ...labels].map(label =>
+              <th scope="col" key={label}><Text delay={delay}>{label}</Text></th>)}</tr></thead>
+            <tbody>{rows.map((row, i) => <tr key={i}>
+              {[prefix + '.' + String(rows.length - i).padStart(2, '0'), ...row].map((text, j) =>
+                <td key={j}><Text delay={delay + Math.min(i + 1, 3)}>{text}</Text></td>)}
+            </tr>)}</tbody>
+          </table>
+        })}
+      </div>
+      <aside>
+        {about && <section><h2><Text>소개</Text></h2>
+          {about.split(/\n\s*\n/).map((p, i) => <p key={i}><Text delay={Math.min(i + 1, 4)}>{p}</Text></p>)}
+        </section>}
+        {education && <section><h2><Text delay={4}>학력</Text></h2>
+          <p><Text delay={5}>{education}</Text></p>
+        </section>}
+        {(location || email || instagram) && <section><h2><Text delay={6}>연락처</Text></h2>
+          {location && <p><Text delay={7}>{location}</Text></p>}
+          {email && <a href={'mailto:' + email}><Text delay={8}>{email}</Text></a>}
+          {instagram && <a href={'https://www.instagram.com/' + encodeURIComponent(instagram) + '/'} target="_blank" rel="noreferrer">
+            <Text delay={8}>{'@' + instagram}</Text>
+          </a>}
+        </section>}
+      </aside>
+    </main>
+  </Frame.Provider>
+}

@@ -1,3 +1,4 @@
+import { validCvDetails, type CvDetails } from './cvData'
 import type { VideoLink } from './projectLinks'
 import { references } from './references'
 
@@ -36,6 +37,7 @@ export interface Archive {
   title: string
   description: string
   cv?: string
+  cvDetails?: CvDetails
   items: Item[] // most recently added first
   showReferences?: boolean
 }
@@ -159,6 +161,7 @@ export function parseArchive(json: string): Archive {
   const data = JSON.parse(json)
   const invalid = () => { throw new Error('Choose a valid portfolio archive (.json).') }
   if (!data || typeof data.name !== 'string' || typeof data.title !== 'string' ||
+    (data.cvDetails !== undefined && !validCvDetails(data.cvDetails)) ||
     (data.cv !== undefined && typeof data.cv !== 'string') ||
     typeof data.description !== 'string' || !Array.isArray(data.items)) invalid()
   const ids = new Set<string>()
