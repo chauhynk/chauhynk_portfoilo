@@ -1,0 +1,43 @@
+.admin { color: #242424; font-size: var(--text-sm); }
+.admin header strong { margin-right: auto; font-size: 1rem; }
+.admin header span, .admin-tools span { color: #999; font-weight: 400; }
+.admin header a, .admin .publish, .admin-tools, .admin-row, .edit-project, .upload-area {
+  display: flex; align-items: center; gap: 8px;
+}
+.admin header a { text-decoration: none; gap: 3px; }
+.admin header a:hover, .admin header button:hover { text-decoration: underline; }
+.admin-panel { width: min(410px, 100% - 40px); margin: 12vh auto 40px; }
+.admin-panel h2 { margin-bottom: 24px; }
+.admin-panel p, .admin-panel li { margin: 14px 0; }
+.admin-panel ol { padding-left: 20px; }
+.admin :disabled { opacity: .45; cursor: default; }
+.admin .publish { justify-content: center; color: white; background: #222; padding: 0 16px; min-height: 38px; border-radius: 4px; font-weight: 700; }
+.admin .publish:enabled:hover { background: #454545; }
+.admin .secondary { min-height: 38px; }
+.admin textarea::placeholder, .admin input::placeholder { color: #888; }
+.admin [role=alert] { color: #982828; }
+.admin [role=status] { color: #666; margin: 12px 0 26px; overflow-wrap: anywhere; }
+.admin-panel textarea { width: 100%; }
+.dashboard { max-width: 980px; margin-top: 50px; }
+.admin-tools h1 { margin-right: auto; }
+.admin-row { padding: 12px 0; border-top: 1px solid var(--line); }
+.admin-row img, .upload-area img { width: 64px; height: 64px; object-fit: cover; flex: none; }
+.admin-row > span, .edit-project { flex: 1; text-align: left; overflow-wrap: anywhere; }
+.edit-project { min-width: 0; gap: 20px; font-weight: bold; font-size: 1rem; }
+.edit-project small { display: block; font-weight: normal; color: #696969; margin-top: 4px; }
+.edit-project:hover span { text-decoration: underline; }
+.admin-dialog { width: min(540px, 100% - 24px); border-radius: 3px; }
+.admin-dialog fieldset { margin: 0; }
+.upload-area { position: relative; min-height: 56px; padding: 10px; border: 1px dashed #bbb; border-radius: 4px; justify-content: center; }
+.upload-area:focus-within { outline: 2px solid #4478da; }
+.upload-area input[type=file] { position: absolute; inset: 0; opacity: 0; height: 100%; cursor: pointer; }
+@media (max-width: 570px) {
+  .admin header { gap: 10px; font-size: .8rem; }
+  .admin header strong { font-size: .875rem; }
+  .admin-tools { flex-wrap: wrap; }
+  .admin-tools h1 { width: 100%; justify-content: flex-start; margin-bottom: 14px; }
+  .admin-row { gap: 2px; }
+  .admin-row img { width: 44px; height: 44px; }
+  .edit-project { gap: 9px; font-size: var(--text-sm); }
+  .admin .empty { text-align: center; }
+}

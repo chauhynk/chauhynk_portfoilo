@@ -27,7 +27,8 @@ function path(id?: string, block?: string) {
 }
 
 export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean }) {
-  const [archive, setArchive] = useState(initial)
+  const [local, setArchive] = useState(initial)
+  const archive = readOnly ? initial : local
   const [view, setView] = useState(route)
   const [selection, select] = useState<Selection>({})
   const [filter, setFilter] = useState<Filter>('All')
@@ -46,9 +47,11 @@ export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean
   const blocks = items.filter(isBlock)
   const current = channels.find(c => c.id === view.id)
   const active = blocks.find(b => b.id === view.block)
+  const hasGalleries = blocks.some(block => block.gallery)
+  const indexItems = hasGalleries ? blocks.filter(b => b.gallery) : items
   const scoped = current ? items.filter(item => contains(item, current)) : items
   const groups = { All: scoped, Channels: scoped.filter(isChannel), Blocks: scoped.filter(isBlock) }
-  const visible = current ? [...groups[filter]] : items.filter(i => matchesIndex(i, selection))
+  const visible = current ? [...groups[filter]] : (selection.kind ? items : indexItems).filter(i => matchesIndex(i, selection))
   if (order === 'Oldest first') visible.reverse()
   if (order === 'Name A–Z') visible.sort((a, b) => label(a).localeCompare(label(b)))
   const sequence = visible.filter(isBlock)

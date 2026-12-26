@@ -18,6 +18,7 @@ export interface Block {
   kind: 'block'
   title: string
   credits?: string
+  gallery?: string[]
   discipline?: Discipline
   projectDate?: string
   description: string
@@ -49,7 +50,8 @@ export const indexField = {
 
 export function matchesIndex(item: Item, selection: Selection) {
   if (isEmptySlot(item)) return !selection.kind && !selection.discipline && !selection.year
-  return (!selection.kind || item.kind === selection.kind)
+  const kind = isBlock(item) && item.gallery ? 'channel' : item.kind
+  return (!selection.kind || kind === selection.kind)
     && (!selection.discipline || indexField.discipline(item) === selection.discipline)
     && (!selection.year || indexField.year(item) === selection.year)
 }

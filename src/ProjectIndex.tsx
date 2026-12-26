@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { indexField, matchesIndex, type Selection, isEmptySlot, label, type Archive, type Item } from './archive'
+import { isBlock, indexField, matchesIndex, type Selection, isEmptySlot, label, type Archive, type Item } from './archive'
 import { disciplines } from './references'
 import { ProjectThumbnail } from './ui'
 
@@ -16,12 +16,14 @@ type IndexProps = {
 export function ProjectIndex({ archive, items, selection, select, list, setList, reset }: IndexProps) {
   // Counts reflect the other filters, so each option shows how many items it would reveal.
   const projects = items.filter(i => !isEmptySlot(i))
+  const galleries = projects.filter(i => isBlock(i) && i.gallery)
+  const results = galleries.length && !selection.kind ? galleries : projects
   const categories = [...disciplines, ...(projects.some(i => !i.discipline) ? ['Uncategorized'] : [])]
   const years = [...new Set(projects.filter(i => i.projectDate).map(indexField.year))].sort().reverse()
   if (projects.some(i => !i.projectDate)) years.push('Undated')
 
   function options(key: 'discipline' | 'year', all: string, values: string[]) {
-    const pool = projects.filter(item => matchesIndex(item, { ...selection, [key]: undefined }))
+    const pool = results.filter(item => matchesIndex(item, { ...selection, [key]: undefined }))
     return [undefined, ...values].map(value => {
       const count = value ? pool.filter(item => indexField[key](item) === value).length : pool.length
       const active = selection[key] === value

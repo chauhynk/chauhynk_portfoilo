@@ -1,0 +1,308 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { ArrowDown, ArrowUp, ArrowUpRight, Plus, Trash2, X } from 'lucide-react'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { bucket, configured, connect, imageUrl, publish, readSite, type Project, type Site, type Snapshot, url } from './backend'
+import { imageTypes } from './archive'
+import { disciplines, type Discipline } from './references'
+import { Dialog } from './ui'
+import setupSql from '../supabase/setup.sql?raw'
+import './admin.css'
+
+const initialSite: Site = { name: 'Yun Chanhyeok', title: 'Projects', description: '', cv: '', projects: [] }
+const home = new URL(location.pathname.endsWith('/') ? '../' : './', location.href).href
+const client = configured && /\/admin\/?$/.test(location.pathname) ? connect(true) : null
+const dashboard = url ? 'https://supabase.com/dashboard/project/' + new URL(url).hostname.split('.')[0] : 'https://supabase.com/dashboard'
+
+function Setup() {
+  const [uid, setUid] = useState('')
+  const [copied, setCopied] = useState(false)
+  const valid = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(uid)
+  const sql = valid ? setupSql.replace('OWNER_USER_ID', uid) : ''
+  return <section className="admin-panel">
+    <h2>Supabase setup</h2>
+    <p>최초 한 번만 설정하면 됩니다. 비밀번호나 비밀 키는 여기에 입력하지 마세요.</p>
+    <ol>
+      <li><a href={configured ? dashboard + '/auth/users' : dashboard} target="_blank" rel="noreferrer">Supabase</a> 프로젝트의 Authentication → Users → Add user → Create new user에서 관리자 계정을 만들고 Auto Confirm User를 선택하세요.</li>
+      <li>해당 사용자의 UID를 복사해서 아래에 붙여넣으세요.</li>
+    </ol>
+    <form onSubmit={async e => {
+      e.preventDefault()
+      if (!valid) return
+      try { await navigator.clipboard.writeText(sql); setCopied(true) }
+      catch { document.querySelector<HTMLTextAreaElement>('#setup-sql')?.select() }
+    }}>
+      <label>Admin UID<input value={uid} autoComplete="off" onChange={e => {setUid(e.target.value.trim()); setCopied(false)}} placeholder="User UID" /></label>
+      <button disabled={!valid} className="publish">{copied ? 'SQL 복사 완료' : '설정 SQL 복사'}</button>
+      {valid && <details><summary>SQL 확인</summary><textarea id="setup-sql" rows={7} readOnly value={sql}/></details>}
+    </form>
+    <p>복사한 내용을 <a target="_blank" rel="noreferrer" href={configured ? dashboard + '/sql/new' : dashboard}>SQL Editor</a>의 새 쿼리에 붙여넣고 Run을 누르세요.</p>
+    {!configured && <p>아직 프로젝트가 연결되지 않았습니다. 연결에 필요한 공개 정보는 Project URL과 Publishable key입니다.</p>}
+    {configured && <button className="secondary" onClick={() => location.reload()}>연결 다시 확인</button>}
+  </section>
+}
+
+export function Admin() {
+  const [ready, setReady] = useState<'loading' | 'setup' | 'login' | 'owner' | 'offline'>(client ? 'loading' : 'setup')
+  const [initial, setInitial] = useState<Snapshot>()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    document.title = 'Portfolio / Admin'
+    if (!client) return
+    const db = client
+    let current = true
+    async function check() {
+      try {
+        const snapshot = await readSite(db)
+        const { data } = await db.auth.getSession()
+        if (!current) return
+        if (!data.session) { setReady('login'); return }
+        const owner = await db.from('portfolio_admin').select('user_id').eq('user_id', data.session.user.id).maybeSingle()
+        if (!current) return
+        if (owner.error) throw owner.error
+        if (!owner.data) {
+          await db.auth.signOut({ scope: 'local' })
+          setError('관리자 권한이 없는 계정입니다.')
+          setReady('login')
+          return
+        }
+        setInitial(snapshot)
+        setReady('owner')
+      } catch (e) {
+        if (current) setReady((e as {code?: string}).code === 'PGRST205' ? 'setup' : 'offline')
+      }
+    }
+    void check()
+    const {data: {subscription}} = db.auth.onAuthStateChange(event => {
+      if (event === 'SIGNED_OUT') { setInitial(undefined); setReady('login') }
+      if (event === 'SIGNED_IN') setTimeout(() => { if (current) void check() }, 0)
+    })
+    return () => { current = false; subscription.unsubscribe() }
+  }, [])
+  async function login(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!client || busy) return
+    const data = new FormData(e.currentTarget)
+    setBusy(true)
+    setError('')
+    try {
+      const result = await client.auth.signInWithPassword({email: String(data.get('email')).trim(), password: String(data.get('password'))})
+      if (result.error) setError('로그인하지 못했습니다. 관리자 이메일과 비밀번호를 확인하세요.')
+    } catch { setError('연결에 실패했습니다. 다시 시도하세요.') }
+    finally { setBusy(false) }
+  }
+  return <div className="admin">
+    <header><strong>Portfolio <span>/</span> Admin</strong>
+      <a href={home} target="_blank" rel="noreferrer">View site <ArrowUpRight size={15}/></a>
+      {ready === 'owner' && <button onClick={() => client?.auth.signOut({ scope: 'local' })}>Sign out</button>}
+    </header>
+    {ready === 'loading' && <div className="empty">Connecting…</div>}
+    {ready === 'offline' && <div className="empty"><p>Supabase 연결을 확인해 주세요.</p><button className="secondary" onClick={() => location.reload()}>Retry</button></div>}
+    {ready === 'setup' && <Setup/>}
+    {ready === 'login' && <section className="admin-panel">
+      <h2>Sign in</h2>
+      <form onSubmit={login}>
+        <label>Email<input type="email" name="email" autoComplete="username" required /></label>
+        <label>Password<input type="password" name="password" autoComplete="current-password" required /></label>
+        {error && <p role="alert">{error}</p>}
+        <button className="publish" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+      </form>
+    </section>}
+    {client && ready === 'owner' && initial && <Dashboard db={client} initial={initial}/>}
+  </div>
+}
+
+type Photo = File | string
+function reorder<T>(list: T[], index: number, delta: number) {
+  const result = list.slice()
+  const [entry] = result.splice(index, 1)
+  result.splice(index + delta, 0, entry)
+  return result
+}
+
+function PhotoPreview({ photo }: { photo: Photo }) {
+  const [src, setSrc] = useState('')
+  useEffect(() => {
+    if (typeof photo === 'string') return
+    const objectUrl = URL.createObjectURL(photo)
+    setSrc(objectUrl)
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [photo])
+  return <img alt="" src={typeof photo === 'string' ? imageUrl(photo) : src || undefined}/>
+}
+
+function Order({ index, length, move }: {index: number, length: number, move: (delta: number) => void}) {
+  return <>
+    <button type="button" className="icon" aria-label="Move up" disabled={!index} onClick={() => move(-1)}><ArrowUp size={16}/></button>
+    <button type="button" className="icon" aria-label="Move down" disabled={index === length - 1} onClick={() => move(1)}><ArrowDown size={16}/></button>
+  </>
+}
+
+type Draft = Omit<Project, 'cover' | 'images'> & { cover: Photo, images: Photo[] }
+function ProjectForm({ project, save }: {project?: Project, save: (draft: Draft) => void}) {
+  const [cover, setCover] = useState<Photo | undefined>(project?.cover)
+  const [photos, setPhotos] = useState<Photo[]>(project?.images ?? [])
+  const [error, setError] = useState('')
+  const [reading, setReading] = useState(false)
+  async function add(files: File[], multiple: boolean) {
+    if (!files.length || reading) return
+    setReading(true)
+    setError('')
+    try {
+      for (const file of files) {
+        if (!imageTypes.includes(file.type) || file.size > 20 * 1024 * 1024) throw new Error()
+        const bitmap = await createImageBitmap(file)
+        bitmap.close()
+      }
+      if (multiple) setPhotos(old => [...old, ...files])
+      else setCover(files[0])
+    } catch { setError('파일당 20MB 이하의 JPG, PNG, WEBP, GIF, AVIF 이미지를 선택하세요.') }
+    finally { setReading(false) }
+  }
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!cover) return setError('대표 이미지를 선택하세요.')
+    const data = new FormData(e.currentTarget)
+    const field = (name: string) => String(data.get(name)).trim()
+    if (!field('title') || !field('description')) return setError('제목과 설명을 입력하세요.')
+    setError('')
+    save({id: project?.id ?? crypto.randomUUID(), title: field('title'), description: field('description'),
+      projectDate: field('date'), discipline: field('category') as Discipline, credits: field('credits'), cover, images: photos})
+  }
+  return <form onSubmit={submit}>
+    <label>Title<input name="title" defaultValue={project?.title} required maxLength={160}/></label>
+    <div className="project-fields">
+      <label>Category<select name="category" defaultValue={project?.discipline}>{disciplines.map(d => <option key={d}>{d}</option>)}</select></label>
+      <label>Added<input name="date" type="date" defaultValue={project?.projectDate ?? new Date().toLocaleDateString('sv-SE')} required max="9999-12-31"/></label>
+    </div>
+    <label>Thumbnail
+      <span className="upload-area">{cover && <PhotoPreview photo={cover}/>} {cover ? 'Replace image' : '+ Choose image'}
+        <input aria-label="Thumbnail" type="file" accept={imageTypes.join(',')} disabled={reading}
+          onChange={e => { void add(Array.from(e.target.files ?? []), false); e.target.value = '' }}/>
+      </span>
+    </label>
+    <label>Project images
+      <span className="upload-area">+ Add images
+        <input aria-label="Project images" type="file" multiple accept={imageTypes.join(',')} disabled={reading}
+          onChange={e => { void add(Array.from(e.target.files ?? []), true); e.target.value = '' }}/>
+      </span>
+    </label>
+    {photos.length > 0 && <div>{photos.map((photo,i) => <div className="admin-row" key={i}>
+      <PhotoPreview photo={photo}/><span>{i+1}</span>
+      <Order index={i} length={photos.length} move={d=>setPhotos(reorder(photos,i,d))}/>
+      <button type="button" className="icon" aria-label="Remove image" onClick={()=>setPhotos(photos.filter((_,j)=>i!==j))}><X size={16}/></button>
+    </div>)}</div>}
+    <label>Description<textarea name="description" defaultValue={project?.description} rows={4} required /></label>
+    <label>Credits<textarea name="credits" defaultValue={project?.credits} placeholder="One name and role per line" rows={2}/></label>
+    {error && <p role="alert">{error}</p>}
+    <button className="publish" disabled={reading}>{reading ? 'Reading images…' : 'Publish project'}</button>
+  </form>
+}
+
+function Dashboard({db, initial}: {db: SupabaseClient, initial: Snapshot}) {
+  const [state, setState] = useState(initial)
+  const [dialog, setDialog] = useState<'new' | 'profile' | 'delete' | 'edit'>()
+  const [selected, setSelected] = useState<Project>()
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const [status, setStatus] = useState('')
+  const site = state.site ?? initialSite
+  const files = db.storage.from(bucket)
+  function open(type: typeof dialog, project?: Project) {
+    if (busy) return
+    setDialog(type)
+    setSelected(project)
+    setError('')
+    setStatus('')
+  }
+  async function commit(next: Site, draft?: Draft) {
+    if (busy) return
+    setError('')
+    setStatus('')
+    setBusy('Publishing…')
+    const uploaded: string[] = []
+    let publishing = false
+    try {
+      async function upload(photo: Photo) {
+        if (typeof photo === 'string') return photo
+        setBusy('Uploading ' + photo.name)
+        const path = crypto.randomUUID() + '.' + photo.type.split('/')[1]
+        const {error} = await files.upload(path, photo, {upsert:false, contentType:photo.type})
+        if (error) throw new Error('이미지 업로드에 실패했습니다. 파일 크기와 저장소 권한을 확인하세요.')
+        uploaded.push(path)
+        return path
+      }
+      if (draft) {
+        const images: string[] = []
+        const cover = await upload(draft.cover)
+        for (const photo of draft.images) images.push(await upload(photo))
+        const project = { ...draft, cover, images }
+        const projects = selected
+          ? site.projects.map(item => item.id === project.id ? project : item)
+          : [project, ...site.projects]
+        next = { ...site, projects }
+      }
+      publishing = true
+      setBusy('Publishing…')
+      const saved = await publish(db, state, next)
+      setState(saved)
+      setDialog(undefined)
+      setStatus('Published')
+      const paths = (s: Site) => s.projects.flatMap(p => [p.cover, ...p.images])
+      const keep = new Set(paths(next))
+      const unused = paths(site).filter(path => !keep.has(path))
+      if (unused.length) {
+        const {error} = await files.remove(unused)
+        if (error) setStatus('게시 완료. 사용하지 않는 파일은 Storage에서 확인하세요.')
+      }
+    } catch (e) {
+      // A lost response can mean a successful commit. Never remove possibly live images.
+      if (!publishing && uploaded.length) await files.remove(uploaded).catch(() => {})
+      setError(e instanceof Error ? e.message : '게시하지 못했습니다. 연결을 확인하세요.')
+    } finally { setBusy('') }
+  }
+  const title = dialog === 'profile' ? 'About & CV' : dialog === 'delete' ? 'Delete project?' : dialog === 'edit' ? 'Edit project' : 'New project'
+  return <main className="dashboard">
+    <div className="admin-tools">
+      <h1>Projects <span>{site.projects.length}</span></h1>
+      <button className="secondary" disabled={!!busy} onClick={() => open('profile')}>About & CV</button>
+      <button className="publish" disabled={!!busy} onClick={() => open('new')}><Plus size={17}/>New</button>
+    </div>
+    <p role="status">{busy || status || '게시한 변경 사항은 공개 포트폴리오에 바로 반영됩니다.'}</p>
+    {!dialog && error && <p role="alert">{error}</p>}
+    {!site.projects.length && <div className="empty">
+      <p>{state.site ? '아직 게시한 프로젝트가 없습니다.' : '첫 게시와 함께 기존 참고 이미지가 사라집니다.'}</p>
+      <button className="secondary" onClick={() => open('new')}>+ New project</button>
+    </div>}
+    {site.projects.map((p,i) => <div className="admin-row" key={p.id}>
+      <button className="edit-project" onClick={() => open('edit',p)}>
+        <PhotoPreview photo={p.cover}/><span>{p.title}<small>{p.discipline} · {p.projectDate.slice(0,4)}</small></span>
+      </button>
+      <Order index={i} length={site.projects.length} move={d=>commit({...site,projects:reorder(site.projects,i,d)})}/>
+      <button className="icon danger" aria-label={'Delete ' + p.title} onClick={()=>open('delete',p)}><Trash2 size={16}/></button>
+    </div>)}
+    {dialog && <Dialog title={title} className="admin-dialog" onClose={() => open(undefined)}>
+      <fieldset disabled={!!busy}>
+        {dialog === 'profile' ? <form onSubmit={e=>{
+          e.preventDefault()
+          const data = new FormData(e.currentTarget)
+          const value = (n: string) => String(data.get(n)).trim()
+          void commit({...site,name:value('name'),description:value('description'),cv:value('cv')})
+        }}>
+          <label>Name<input name="name" defaultValue={site.name} required pattern=".*\S.*" maxLength={60}/></label>
+          <label>Portfolio introduction<textarea name="description" defaultValue={site.description} rows={3}/></label>
+          <label>CV<textarea name="cv" defaultValue={site.cv} rows={9}/></label>
+          <button className="publish">Publish changes</button>
+        </form> : dialog === 'delete' ? <>
+          <p>‘{selected?.title}’ 프로젝트와 업로드한 이미지를 삭제합니다. 이 작업은 되돌릴 수 없습니다.</p>
+          <div className="actions">
+            <button className="secondary" onClick={()=>open(undefined)}>Cancel</button>
+            <button className="publish" onClick={()=>commit({...site,projects:site.projects.filter(p=>p.id!==selected?.id)})}>Delete</button>
+          </div>
+        </> : <ProjectForm project={selected} save={draft=>commit(site,draft)}/>}
+      </fieldset>
+      {busy && <p role="status">{busy}</p>}
+      {error && <p role="alert">{error}</p>}
+    </Dialog>}
+  </main>
+}

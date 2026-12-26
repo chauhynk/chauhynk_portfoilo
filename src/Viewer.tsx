@@ -39,7 +39,11 @@ export function Viewer({ block, blocks, credits, close, edit, remove, navigate, 
       <button className="icon" aria-label="Next block" onClick={() => navigate(next)}><ChevronRight /></button>
     </div>}
     <div className="stage">
-      <div className="art"><BlockArt block={block}/></div>
+      {block.gallery && block.gallery.length > 1
+        ? <div className="project-gallery" tabIndex={0} aria-label="Project images">
+          {block.gallery.map((src, i) => <img key={src} src={src} alt={label(block) + ' ' + (i + 1)} loading={i ? 'lazy' : 'eager'} />)}
+        </div>
+        : <div className="art"><BlockArt block={block.gallery ? { ...block, content: block.gallery[0] } : block}/></div>}
     </div>
     <aside>
       <h2>{block.type === 'text' && !block.title ? 'Text' : label(block)}</h2>

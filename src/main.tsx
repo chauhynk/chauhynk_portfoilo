@@ -1,16 +1,15 @@
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
-import { emptyArchive, isEmptySlot, parseArchive, readArchive } from './archive'
+import { isEmptySlot, parseArchive, readArchive } from './archive'
 import './style.css'
 
 const root = createRoot(document.getElementById('root')!)
 const published = document.getElementById('portfolio')?.textContent
 
 async function start() {
-  if (!published && import.meta.env.MODE === 'pages') {
-    const demo = emptyArchive()
-    demo.description = 'Reference images for layout preview. Open each project to see the original creator and source.'
-    root.render(<App initial={demo} readOnly />)
+  if (!published && (import.meta.env.MODE === 'pages' || import.meta.env.VITE_SUPABASE_URL || /\/admin\/?$/.test(location.pathname))) {
+    const { PortfolioPages } = await import('./LiveSite')
+    root.render(<PortfolioPages />)
     return
   }
   const archive = published ? parseArchive(published) : await readArchive()
