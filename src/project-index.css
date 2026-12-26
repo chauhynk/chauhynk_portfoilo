@@ -1,0 +1,125 @@
+.index-page {
+  --space: clamp(20px, 2.7vw, 58px);
+  --index-size: clamp(14px, .94vw, 20px);
+  --index-cols: 4;
+  --index-gap: calc(var(--index-size) * 1.2);
+  --index-muted: #6c6c6c;
+  max-width: 2000px;
+}
+.project-index {
+  font-size: var(--index-size);
+  padding: 1.25em 0 4.5em;
+  color: #242424;
+}
+.project-index h1 {
+  justify-content: flex-start;
+  gap: 0 .4em;
+  align-items: center;
+  font-size: 2.22em;
+  line-height: 1.25;
+  color: #333;
+  margin-bottom: 1.56em;
+}
+.project-index h1 button {
+  color: var(--index-muted);
+  font-family: 'ABC Areal', 'Apple SD Gothic Neo', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif;
+  font-size: .94em;
+  letter-spacing: -.035em;
+  text-align: left;
+}
+.project-index .slash { color: #999; }
+.index-columns, .index-page .grid {
+  display: grid;
+  grid-template-columns: repeat(var(--index-cols), minmax(0, 1fr));
+  gap: var(--index-gap);
+}
+.index-columns h2 {
+  font: inherit;
+  color: var(--index-muted);
+  padding-bottom: .28em;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: .72em;
+}
+.index-columns button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  min-height: 1.85em;
+  color: var(--index-muted);
+  gap: .55em;
+}
+.index-columns button span {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--index-muted);
+  font-variant-numeric: tabular-nums;
+  padding-right: .1em;
+}
+.index-columns button[aria-pressed=true] { font-weight: 700; color: #242424; }
+.index-columns button:hover, .index-columns button:focus-visible { color: #000; }
+.index-about p {
+  max-width: 21em;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: .75em 0 .7em;
+}
+.index-about button { border-bottom: 1px solid #ededed; min-height: 1.92em; }
+.index-about button span { color: #333; }
+.index-view svg { width: 1.1em; height: 1.1em; }
+.index-page .grid { padding-top: 0; }
+.project-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--index-size);
+  text-align: left;
+}
+.project-table th, .project-table td { border-bottom: 1px solid var(--line); padding: 0; }
+.project-table th { color: var(--index-muted); font-weight: 400; }
+.project-table th:first-child { width: calc(50% + .6em); }
+.project-table th:last-child { width: calc(25% - .3em); }
+.project-table td { overflow-wrap: anywhere; }
+.project-table th > div { display: flex; align-items: center; gap: 1em; }
+.project-table .popover { left: 0; right: auto; color: var(--ink); }
+.project-table tbody tr { position: relative; }
+.project-table tbody tr:hover { background: #fafafa; }
+.project-table td button {
+  display: flex;
+  align-items: center;
+  padding: .7em 1em .7em 0;
+  gap: 1em;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.project-table td button::after { content: ''; position: absolute; inset: 0; }
+.project-table .thumb { flex: none; width: 3.5em; height: 3.5em; }
+.project-table .image { object-fit: cover; }
+@media (max-width: 760px) {
+  .index-page { --space: 16px; --index-cols: 2; --index-gap: calc(var(--index-size) * 1.5); }
+  .project-index { padding: 24px 0 28px; }
+  .project-index h1 { font-size: clamp(22px, 6.3vw, 30px); margin-bottom: 1em; }
+  .index-columns { row-gap: 1.35em; }
+  .index-columns h2 { margin-bottom: .4em; }
+  .index-columns button { min-height: 34px; }
+  .index-about { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--index-gap); }
+  .index-about h2, .index-about p { grid-column: 1 / -1; }
+  .index-about p { max-width: 38em; margin: .3em 0 .55em; }
+  .index-view {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 1.6em;
+    border-block: 1px solid var(--line);
+    padding: .25em 0;
+  }
+  .index-view h2 { padding: 0; margin: 0 auto 0 0; border: none; }
+  .index-view button { width: auto; }
+  .project-table { font-size: 13px; }
+  .project-table th:first-child { width: 52%; }
+  .project-table th:last-child { width: 15%; }
+  .project-table td:last-child, .project-table th:last-child { text-align: right; }
+  .project-table .thumb { width: 2.6em; height: 2.6em; }
+  .project-table td button { gap: .55em; }
+}

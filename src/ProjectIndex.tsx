@@ -1,0 +1,93 @@
+import type { ReactNode } from 'react'
+import { indexField, matchesIndex, type Selection, isEmptySlot, label, type Archive, type Item } from './archive'
+import { disciplines } from './references'
+import { ProjectThumbnail } from './ui'
+
+type IndexProps = {
+  archive: Archive
+  items: Item[]
+  matches: Item[]
+  selection: Selection
+  select: (next: Selection) => void
+  list: boolean
+  setList: (list: boolean) => void
+  reset: () => void
+}
+
+export function ProjectIndex({ archive, items, matches, selection, select, list, setList, reset }: IndexProps) {
+  // Counts reflect the other filters, so each option shows how many items it would reveal.
+  const projects = items.filter(i => !isEmptySlot(i))
+  const results = matches.filter(i => !isEmptySlot(i))
+  const categories = [...disciplines, ...(projects.some(i => !i.discipline) ? ['Uncategorized'] : [])]
+  const years = [...new Set(projects.filter(i => i.projectDate).map(indexField.year))].sort().reverse()
+  if (projects.some(i => !i.projectDate)) years.push('Undated')
+
+  function options(key: 'discipline' | 'year', all: string, values: string[]) {
+    const pool = results.filter(item => matchesIndex(item, { ...selection, [key]: undefined }))
+    return [undefined, ...values].map(value => {
+      const count = value ? pool.filter(item => indexField[key](item) === value).length : pool.length
+      const active = selection[key] === value
+      return <button key={value ?? 'all'} aria-pressed={active}
+        onClick={() => select({ ...selection, [key]: active ? undefined : value })}>
+        {value ?? all}<span>{count}</span>
+      </button>
+    })
+  }
+
+  function total(kind: Item['kind'], title: string) {
+    const active = kind === selection.kind
+    const count = results.filter(i => matchesIndex(i, { ...selection, kind })).length
+    return <button aria-pressed={active} onClick={() => select({ ...selection, kind: active ? undefined : kind })}>
+      {title}<span>{count}</span>
+    </button>
+  }
+
+  return <div className="project-index">
+    <h1>
+      <button onClick={reset}>{archive.name}</button>
+      <span className="slash">/</span>
+      <strong>{archive.title}</strong>
+    </h1>
+    <div className="index-columns">
+      <section className="index-about" aria-label="Portfolio">
+        <h2>Portfolio</h2>
+        {archive.description && <p>{archive.description}</p>}
+        {total('channel', 'Projects')}
+        {total('block', 'Works')}
+      </section>
+      <section aria-label="Discipline">
+        <h2>Discipline</h2>
+        {options('discipline', selection.kind === 'block' ? 'All works' : 'All projects', categories)}
+      </section>
+      <section aria-label="Year">
+        <h2>Year</h2>
+        {options('year', 'All years', years)}
+      </section>
+      <section className="index-view" aria-label="View">
+        <h2>View</h2>
+        <button aria-pressed={!list} onClick={() => setList(false)}>
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path d="M2 2h7v7H2zM11 2h7v7h-7zM2 11h7v7H2zM11 11h7v7h-7z"/></svg>
+          Grid
+        </button>
+        <button aria-pressed={list} onClick={() => setList(true)}>
+          <svg aria-hidden="true" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.8"><path d="M2 5h16M2 10h16M2 15h16"/></svg>
+          Table
+        </button>
+      </section>
+    </div>
+  </div>
+}
+
+export function ProjectTable({ items, open, sort }: { items: Item[], open: (item: Item) => void, sort: ReactNode }) {
+  return <table className="project-table" aria-label="Portfolio items">
+    <thead><tr><th><div>Project{sort}</div></th><th>Discipline</th><th>Year</th></tr></thead>
+    <tbody>{items.map(item => <tr key={item.id}>
+      <td><button onClick={() => open(item)}>
+        <span className="thumb"><ProjectThumbnail item={item} /></span>
+        {label(item)}
+      </button></td>
+      <td>{item.discipline ?? '—'}</td>
+      <td>{item.projectDate?.slice(0, 4) ?? '—'}</td>
+    </tr>)}</tbody>
+  </table>
+}

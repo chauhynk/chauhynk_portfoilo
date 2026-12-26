@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.DS_Store
+*.local
+.npm/
+# Dinamo permits web use of ABC Areal, but excludes public font repositories.
+src/fonts/*.woff2
