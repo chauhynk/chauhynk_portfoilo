@@ -21,6 +21,7 @@ export type Project = {
   discipline: string
   projectDate: string
   credits: string
+  links?: string[]
   cover: string
   images: string[]
 }

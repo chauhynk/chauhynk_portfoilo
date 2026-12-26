@@ -18,6 +18,7 @@ export interface Block {
   kind: 'block'
   title: string
   credits?: string
+  links?: string[]
   gallery?: string[]
   projectId?: string
   discipline?: string
@@ -170,6 +171,7 @@ export function parseArchive(json: string): Archive {
     if (isChannel(item)) {
       if (!Object.hasOwn(colors, item.color) || (item.cover !== undefined && !isImage(item.cover))) invalid()
     } else if (!isBlock(item) || typeof item.content !== 'string' ||
+      (item.links !== undefined && (!Array.isArray(item.links) || !item.links.every(link => typeof link === 'string' && validLink(link)))) ||
       (item.credits !== undefined && typeof item.credits !== 'string') ||
       !['image', 'text', 'link', 'placeholder'].includes(item.type) ||
       (item.type === 'link' && !validLink(item.content)) ||

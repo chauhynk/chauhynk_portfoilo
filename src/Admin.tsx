@@ -3,6 +3,8 @@ import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, Ellipsis, LogOut, Pencil
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { bucket, configured, connect, imageUrl, publish, publishedArchive, readSite, type Project, type Site, type Snapshot, url } from './backend'
 import { imageTypes, isBlock, label, type Item } from './archive'
+import { checkVideo, isVideo, videoTypes } from './media'
+import { parseLinks } from './projectLinks'
 import { App } from './App'
 import { disciplines } from './references'
 import { Dialog, Menu } from './ui'
@@ -112,7 +114,7 @@ export function Admin() {
   </div>
 }
 
-type Photo = File | string
+type MediaFile = File | string
 function reorder<T>(list: T[], index: number, delta: number) {
   const result = list.slice()
   const [entry] = result.splice(index, 1)
@@ -120,15 +122,18 @@ function reorder<T>(list: T[], index: number, delta: number) {
   return result
 }
 
-function PhotoPreview({ photo }: { photo: Photo }) {
+function MediaPreview({ file }: { file: MediaFile }) {
   const [src, setSrc] = useState('')
   useEffect(() => {
-    if (typeof photo === 'string') return
-    const objectUrl = URL.createObjectURL(photo)
+    if (typeof file === 'string') return
+    const objectUrl = URL.createObjectURL(file)
     setSrc(objectUrl)
     return () => URL.revokeObjectURL(objectUrl)
-  }, [photo])
-  return <img alt="" src={typeof photo === 'string' ? imageUrl(photo) : src || undefined}/>
+  }, [file])
+  const url = typeof file === 'string' ? imageUrl(file) : src
+  return isVideo(file)
+    ? <video muted playsInline preload="metadata" src={url ? url + '#t=0.001' : undefined}/>
+    : <img alt="" src={url || undefined}/>
 }
 
 function Order({ index, length, move }: {index: number, length: number, move: (delta: number) => void}) {
@@ -138,13 +143,13 @@ function Order({ index, length, move }: {index: number, length: number, move: (d
   </>
 }
 
-type Draft = Omit<Project, 'cover' | 'images'> & { cover: Photo, images: Photo[] }
+type Draft = Omit<Project, 'cover' | 'images'> & { cover: MediaFile, images: MediaFile[] }
 function ProjectForm({ project, categories, save }: {
   project?: Project, categories: string[], save: (draft: Draft) => void
 }) {
   const [category, setCategory] = useState(project?.discipline ?? categories[0])
-  const [cover, setCover] = useState<Photo | undefined>(project?.cover)
-  const [photos, setPhotos] = useState<Photo[]>(project?.images ?? [])
+  const [cover, setCover] = useState<MediaFile | undefined>(project?.cover)
+  const [media, setMedia] = useState<MediaFile[]>(project?.images ?? [])
   const [error, setError] = useState('')
   const [reading, setReading] = useState(false)
   async function add(files: File[], multiple: boolean) {
@@ -153,13 +158,20 @@ function ProjectForm({ project, categories, save }: {
     setError('')
     try {
       for (const file of files) {
-        if (!imageTypes.includes(file.type) || file.size > 20 * 1024 * 1024) throw new Error()
-        const bitmap = await createImageBitmap(file)
-        bitmap.close()
+        if (file.size > 20 * 1024 * 1024) throw new Error()
+        if (multiple && isVideo(file)) await checkVideo(file)
+        else {
+          if (!imageTypes.includes(file.type)) throw new Error()
+          const bitmap = await createImageBitmap(file)
+          bitmap.close()
+        }
       }
-      if (multiple) setPhotos(old => [...old, ...files])
+      if (multiple) setMedia(old => [...old, ...files])
       else setCover(files[0])
-    } catch { setError('파일당 20MB 이하의 JPG, PNG, WEBP, GIF, AVIF 이미지를 선택하세요.') }
+    } catch {
+      setError(multiple ? '파일당 20MB 이하의 이미지, GIF 또는 재생 가능한 MP4·WebM 영상을 선택하세요.'
+        : '파일당 20MB 이하의 JPG, PNG, WEBP, GIF, AVIF 이미지를 선택하세요.')
+    }
     finally { setReading(false) }
   }
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -171,9 +183,12 @@ function ProjectForm({ project, categories, save }: {
     if (!name) return setError('카테고리 이름을 입력하세요.')
     const discipline = categories.find(value => value.toLowerCase() === name.toLowerCase()) ?? name
     if (!field('title') || !field('description')) return setError('제목과 설명을 입력하세요.')
+    let links: string[]
+    try { links = parseLinks(String(data.get('links') ?? '')) }
+    catch (err) { return setError((err as Error).message) }
     setError('')
     save({id: project?.id ?? crypto.randomUUID(), title: field('title'), description: field('description'),
-      projectDate: field('date'), discipline, credits: field('credits'), cover, images: photos})
+      projectDate: field('date'), discipline, credits: field('credits'), links, cover, images: media})
   }
   return <form onSubmit={submit}>
     <label>Title<input name="title" defaultValue={project?.title} required maxLength={160}/></label>
@@ -190,24 +205,26 @@ function ProjectForm({ project, categories, save }: {
       <input name="newCategory" autoFocus required pattern=".*\S.*" maxLength={60} placeholder="Category name"/>
     </label>}
     <label>Thumbnail
-      <span className="upload-area">{cover && <PhotoPreview photo={cover}/>} {cover ? 'Replace image' : '+ Choose image'}
+      <span className="upload-area">{cover && <MediaPreview file={cover}/>} {cover ? 'Replace image' : '+ Choose image'}
         <input aria-label="Thumbnail" type="file" accept={imageTypes.join(',')} disabled={reading}
           onChange={e => { void add(Array.from(e.target.files ?? []), false); e.target.value = '' }}/>
       </span>
     </label>
-    <label>Project images
-      <span className="upload-area">+ Add images
-        <input aria-label="Project images" type="file" multiple accept={imageTypes.join(',')} disabled={reading}
+    <label>Project media
+      <span className="upload-area">+ Add images, GIFs or videos
+        <input aria-label="Project media" type="file" multiple accept={[...imageTypes, ...videoTypes].join(',')} disabled={reading}
           onChange={e => { void add(Array.from(e.target.files ?? []), true); e.target.value = '' }}/>
       </span>
     </label>
-    {photos.length > 0 && <div>{photos.map((photo,i) => <div className="admin-row" key={i}>
-      <PhotoPreview photo={photo}/><span>{i+1}</span>
-      <Order index={i} length={photos.length} move={d=>setPhotos(reorder(photos,i,d))}/>
-      <button type="button" className="icon" aria-label="Remove image" onClick={()=>setPhotos(photos.filter((_,j)=>i!==j))}><X size={16}/></button>
+    {media.length > 0 && <div>{media.map((file,i) => <div className="admin-row" key={i}>
+      <MediaPreview file={file}/><span>{i+1}{isVideo(file) && ' · Video'}</span>
+      <Order index={i} length={media.length} move={d=>setMedia(reorder(media,i,d))}/>
+      <button type="button" className="icon" aria-label={isVideo(file) ? 'Remove video' : 'Remove image'} onClick={()=>setMedia(media.filter((_,j)=>i!==j))}><X size={16}/></button>
     </div>)}</div>}
     <label>Description<textarea name="description" defaultValue={project?.description} rows={4} required /></label>
     <label>Credits<textarea name="credits" defaultValue={project?.credits} placeholder="One name and role per line" rows={2}/></label>
+    <label>Links<textarea name="links" defaultValue={project?.links?.join('\n')} rows={2}
+      placeholder="YouTube, Vimeo or website · One URL per line" inputMode="url" autoCapitalize="none" spellCheck={false}/></label>
     {error && <p role="alert">{error}</p>}
     <button className="publish" disabled={reading}>{reading ? 'Reading images…' : 'Publish project'}</button>
   </form>
@@ -247,19 +264,21 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
     const uploaded: string[] = []
     let publishing = false
     try {
-      async function upload(photo: Photo) {
-        if (typeof photo === 'string') return photo
-        setBusy('Uploading ' + photo.name)
-        const path = crypto.randomUUID() + '.' + photo.type.split('/')[1]
-        const {error} = await files.upload(path, photo, {upsert:false, contentType:photo.type})
-        if (error) throw new Error('이미지 업로드에 실패했습니다. 파일 크기와 저장소 권한을 확인하세요.')
+      async function upload(file: MediaFile) {
+        if (typeof file === 'string') return file
+        setBusy('Uploading ' + file.name)
+        const path = crypto.randomUUID() + '.' + file.type.split('/')[1]
+        const {error} = await files.upload(path, file, {upsert:false, contentType:file.type})
+        if (error) throw new Error(isVideo(file)
+          ? '영상 업로드에 실패했습니다. 저장소의 MP4·WebM 허용 설정과 20MB 용량 제한을 확인하세요.'
+          : '이미지 업로드에 실패했습니다. 파일 크기와 저장소 권한을 확인하세요.')
         uploaded.push(path)
         return path
       }
       if (draft) {
         const images: string[] = []
         const cover = await upload(draft.cover)
-        for (const photo of draft.images) images.push(await upload(photo))
+        for (const file of draft.images) images.push(await upload(file))
         const project = { ...draft, cover, images }
         const projects = selected
           ? site.projects.map(item => item.id === project.id ? project : item)
@@ -354,7 +373,7 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
                 hiddenReferences: [...(state.site?.hiddenReferences ?? []), reference.id]})}>Remove</button>
             </div>
           </> : dialog === 'delete' ? <>
-            <p>‘{selected?.title}’ 프로젝트와 업로드한 이미지를 삭제합니다. 이 작업은 되돌릴 수 없습니다.</p>
+            <p>‘{selected?.title}’ 프로젝트와 업로드한 파일을 삭제합니다. 이 작업은 되돌릴 수 없습니다.</p>
             <div className="actions">
               <button className="secondary" onClick={()=>open(undefined)}>Cancel</button>
               <button className="publish" onClick={()=>commit({...site,projects:site.projects.filter(p=>p.id!==selected?.id)})}>Delete</button>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, X } from 'lucide-react'
+import { isVideo } from './media'
 import { isChannel, label, referenceFor, type Block, type Item } from './archive'
 
 export function Menu({ name, className = '', trigger, children }: {
@@ -56,6 +57,7 @@ export function Dialog({ title, children, onClose, className = '' }: {
 }
 
 function Thumbnail({ src, title }: { src?: string, title: string }) {
+  if (src && isVideo(src)) return <video className="image" src={src + '#t=0.001'} muted playsInline preload="metadata" aria-hidden="true"/>
   if (src) return <img className="image" src={src} alt={title} loading="lazy" />
   return <svg className="placeholder" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
     <path d="M0,0L100,100 M100,0L0,100" vectorEffect="non-scaling-stroke"/>

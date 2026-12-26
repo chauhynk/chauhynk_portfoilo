@@ -19,7 +19,7 @@
 .admin [role=status] { color: #666; margin: 12px 0 26px; overflow-wrap: anywhere; }
 .admin-panel textarea { width: 100%; }
 .admin-row { padding: 12px 0; border-top: 1px solid var(--line); }
-.admin-row img, .upload-area img { width: 64px; height: 64px; object-fit: cover; flex: none; }
+.admin-row :is(img, video), .upload-area img { width: 64px; height: 64px; object-fit: cover; flex: none; }
 .admin-row > span { flex: 1; text-align: left; overflow-wrap: anywhere; }
 .admin-dialog { width: min(540px, 100% - 24px); border-radius: 3px; }
 .admin-dialog fieldset { margin: 0; }
@@ -30,7 +30,7 @@
   .admin header { gap: 10px; font-size: .8rem; }
   .admin header strong { font-size: .875rem; }
   .admin-row { gap: 2px; }
-  .admin-row img { width: 44px; height: 44px; }
+  .admin-row :is(img, video) { width: 44px; height: 44px; }
 }
 
 .publish-status { margin-right: auto; color: #696969; font-size: var(--text-xs); }

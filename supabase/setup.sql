@@ -48,7 +48,7 @@ create policy "portfolio publish" on public.portfolio_live
 
 insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
 values ('portfolio-images', 'portfolio-images', true, 20971520,
-  array['image/jpeg', 'image/png', 'image/avif', 'image/webp', 'image/gif'])
+  array['image/jpeg', 'image/png', 'image/avif', 'image/webp', 'image/gif', 'video/mp4', 'video/webm'])
 on conflict (id) do nothing;
 
 drop policy if exists "portfolio add image" on storage.objects;
