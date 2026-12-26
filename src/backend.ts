@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { videoLink } from './projectLinks'
 import { emptyArchive, type Archive, type Block } from './archive'
 
 // Only the browser-safe project URL and publishable key belong here.
@@ -23,7 +24,7 @@ export type Project = {
   credits: string
   links?: string[]
   cover: string
-  images: string[]
+  images: string[] // Ordered storage paths and YouTube/Vimeo URLs
 }
 export type Site = Pick<Archive, 'name' | 'title' | 'description' | 'cv'> & {
   projects: Project[]
@@ -51,10 +52,12 @@ export function publishedArchive(site: Site | null): Archive {
   }
   const { projects, ...profile } = site
   const items = projects.flatMap(({ cover, images, ...meta }) => {
-    const gallery = (images.length ? images : [cover]).map(imageUrl)
+    const gallery = (images.length ? images : [cover]).map(path => videoLink(path) ?? imageUrl(path))
     const project: Block = { ...meta, kind: 'block', type: 'image', channels: [], content: imageUrl(cover), gallery }
-    return [project, ...gallery.map((content, i) => ({
-      ...project, id: meta.id + '_' + i, projectId: meta.id, gallery: undefined, content,
+    return [project, ...gallery.map((entry, i) => ({
+      ...project, id: meta.id + '_' + i, projectId: meta.id, gallery: undefined,
+      content: typeof entry === 'string' ? entry : entry.poster ?? project.content,
+      embeddedVideo: typeof entry === 'string' ? undefined : entry,
     }))]
   })
   return { ...profile, items }

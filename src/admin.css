@@ -30,6 +30,7 @@
   .admin header { gap: 10px; font-size: .8rem; }
   .admin header strong { font-size: .875rem; }
   .admin-row { gap: 2px; }
+  .admin-row > span { padding-left: 5px; }
   .admin-row :is(img, video) { width: 44px; height: 44px; }
 }
 
@@ -60,3 +61,7 @@
   .owner-menu .popover { left: -10px; right: auto; }
   .publish-status { position: fixed; bottom: 12px; left: 12px; background: white; padding: 6px; z-index: 5; }
 }
+.video-entry { display: flex; gap: 8px; margin-top: -8px; }
+.video-entry input, .admin-row > span { min-width: 0; }
+.video-entry .secondary { flex: none; white-space: nowrap; }
+.admin-row span a { display: block; color: #696969; font-size: var(--text-xs); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }

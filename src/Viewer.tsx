@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Play, Trash2 } from 'lucide-react'
 import { indexField, isEmptySlot, label, referenceFor, type Block } from './archive'
 import { isVideo } from './media'
-import { displayLinks } from './projectLinks'
+import { displayLinks, type VideoLink } from './projectLinks'
 import { Dialog, BlockArt } from './ui'
 
 interface ViewerProps {
@@ -24,6 +24,25 @@ function PlayButton({ name, play }: { name: string, play: () => void }) {
   return <button className="media-play" aria-label={name} onClick={play}>
     <Play size={18} fill="currentColor"/>
   </button>
+}
+
+function VideoFrame({ src, title }: { src: string, title: string }) {
+  return <iframe title={title} src={src} referrerPolicy="strict-origin-when-cross-origin"
+    allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen/>
+}
+
+function InlineVideo({ link, title, active, play }: {
+  link: VideoLink, title: string, active: boolean, play: () => void
+}) {
+  return <div className="inline-video">
+    <div className="inline-player">
+      {active ? <VideoFrame src={link.src} title={title + ' — ' + link.provider}/> : <>
+        {link.poster && <img src={link.poster} alt="" loading="lazy" onError={e => { e.currentTarget.hidden = true }}/>}
+        <PlayButton name={'Play ' + link.provider + ' · ' + title} play={play}/>
+      </>}
+    </div>
+    <a href={link.href} target="_blank" rel="noopener noreferrer">{link.provider} <ArrowUpRight size={13}/></a>
+  </div>
 }
 
 function VideoClip({ src, title }: { src: string, title: string }) {
@@ -51,13 +70,21 @@ export function Viewer({ block, blocks, credits, close, edit, remove, navigate, 
   const [playing, setPlaying] = useState<string>()
   const video = links.find(link => link.href === playing)?.video
   const firstVideo = links.find(link => link.video)
-  const media = block.gallery ?? [block.content]
-  const preview = firstVideo && block.gallery && !media.some(isVideo) &&
+  const media = block.gallery ?? [block.embeddedVideo ?? block.content]
+  const first = media[0]
+  const [inline, setInline] = useState<string>()
+  const preview = firstVideo && block.gallery && !media.some(item => typeof item !== 'string' || isVideo(item)) &&
     <PlayButton name={'Play featured ' + firstVideo.name} play={() => setPlaying(firstVideo.href)}/>
+  const stage = useRef<HTMLDivElement>(null)
   const player = useRef<HTMLDivElement>(null)
+  function playInline(link: VideoLink) {
+    stage.current?.querySelectorAll('video').forEach(v => v.pause())
+    setInline(link.href)
+  }
   useEffect(() => {
     if (!video) return
-    player.current?.closest('.stage')?.querySelectorAll('video').forEach(v => v.pause())
+    setInline(undefined)
+    stage.current?.querySelectorAll('video').forEach(v => v.pause())
     player.current?.scrollIntoView({ block: 'nearest' })
   }, [video?.src])
   const index = blocks.indexOf(block)
@@ -79,26 +106,29 @@ export function Viewer({ block, blocks, credits, close, edit, remove, navigate, 
       <button className="icon" aria-label="Previous block" onClick={() => navigate(previous)}><ChevronLeft /></button>
       <button className="icon" aria-label="Next block" onClick={() => navigate(next)}><ChevronRight /></button>
     </div>}
-    <div className="stage">
+    <div className="stage" ref={stage} onPlay={() => setInline(undefined)}>
       {media.length > 1
         ? <div className="project-gallery" inert={!!video} tabIndex={0} aria-label="Project media">
           {media.map((src, i) => {
             const title = label(block) + ' ' + (i + 1)
+            if (typeof src !== 'string') return <InlineVideo key={src.href} link={src} title={title}
+              active={inline === src.href} play={() => playInline(src)}/>
             if (isVideo(src)) return <VideoClip key={src} src={src} title={title}/>
             const image = <img key={src} src={src} alt={title} loading={i ? 'lazy' : 'eager'}/>
             return i === 0 && preview ? <div key={src} className="video-preview">{image}{preview}</div> : image
           })}
         </div>
         : <div className="art" inert={!!video}>
-          {block.type === 'image' && isVideo(media[0])
-            ? <VideoClip key={media[0]} src={media[0]} title={label(block)}/>
-            : <BlockArt block={block.gallery ? { ...block, content: media[0] } : block}/>}
+          {typeof first !== 'string'
+            ? <InlineVideo link={first} title={label(block)} active={inline === first.href} play={() => playInline(first)}/>
+            : block.type === 'image' && isVideo(first)
+              ? <VideoClip key={first} src={first} title={label(block)}/>
+              : <BlockArt block={block.gallery ? { ...block, content: first } : block}/>}
           {preview}
         </div>}
       {video && <div className="project-player" ref={player}>
         <button onClick={() => setPlaying(undefined)}><ChevronLeft size={15}/>Back to images</button>
-        <iframe key={video.src} title={label(block) + ' — ' + video.provider} src={video.src}
-          referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen/>
+        <VideoFrame key={video.src} title={label(block) + ' — ' + video.provider} src={video.src}/>
       </div>}
     </div>
     <aside>

@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { bucket, configured, connect, imageUrl, publish, publishedArchive, readSite, type Project, type Site, type Snapshot, url } from './backend'
 import { imageTypes, isBlock, label, type Item } from './archive'
 import { checkVideo, isVideo, videoTypes } from './media'
-import { parseLinks } from './projectLinks'
+import { parseLinks, videoLink } from './projectLinks'
 import { App } from './App'
 import { disciplines } from './references'
 import { Dialog, Menu } from './ui'
@@ -150,6 +150,27 @@ function ProjectForm({ project, categories, save }: {
   const [category, setCategory] = useState(project?.discipline ?? categories[0])
   const [cover, setCover] = useState<MediaFile | undefined>(project?.cover)
   const [media, setMedia] = useState<MediaFile[]>(project?.images ?? [])
+  const [videoUrl, setVideoUrl] = useState('')
+  const [videoError, setVideoError] = useState('')
+  function withVideo() {
+    const link = videoLink(videoUrl)
+    if (!link) {
+      setVideoError('YouTube 또는 Vimeo 영상 주소를 입력하세요.')
+      return
+    }
+    if (media.includes(link.href)) {
+      setVideoError('이미 추가된 영상입니다. 화살표로 위치를 바꿀 수 있어요.')
+      return
+    }
+    return [...media, link.href]
+  }
+  function addVideo() {
+    const next = withVideo()
+    if (!next) return
+    setMedia(next)
+    setVideoUrl('')
+    setVideoError('')
+  }
   const [error, setError] = useState('')
   const [reading, setReading] = useState(false)
   async function add(files: File[], multiple: boolean) {
@@ -177,6 +198,8 @@ function ProjectForm({ project, categories, save }: {
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!cover) return setError('대표 이미지를 선택하세요.')
+    const ordered = videoUrl.trim() ? withVideo() : media
+    if (!ordered) return
     const data = new FormData(e.currentTarget)
     const field = (name: string) => String(data.get(name)).trim()
     const name = category || field('newCategory').replace(/\s+/g, ' ').normalize()
@@ -188,7 +211,7 @@ function ProjectForm({ project, categories, save }: {
     catch (err) { return setError((err as Error).message) }
     setError('')
     save({id: project?.id ?? crypto.randomUUID(), title: field('title'), description: field('description'),
-      projectDate: field('date'), discipline, credits: field('credits'), links, cover, images: media})
+      projectDate: field('date'), discipline, credits: field('credits'), links, cover, images: ordered})
   }
   return <form onSubmit={submit}>
     <label>Title<input name="title" defaultValue={project?.title} required maxLength={160}/></label>
@@ -216,11 +239,29 @@ function ProjectForm({ project, categories, save }: {
           onChange={e => { void add(Array.from(e.target.files ?? []), true); e.target.value = '' }}/>
       </span>
     </label>
-    {media.length > 0 && <div>{media.map((file,i) => <div className="admin-row" key={i}>
-      <MediaPreview file={file}/><span>{i+1}{isVideo(file) && ' · Video'}</span>
-      <Order index={i} length={media.length} move={d=>setMedia(reorder(media,i,d))}/>
-      <button type="button" className="icon" aria-label={isVideo(file) ? 'Remove video' : 'Remove image'} onClick={()=>setMedia(media.filter((_,j)=>i!==j))}><X size={16}/></button>
-    </div>)}</div>}
+    <div>
+      <div className="video-entry">
+        <input value={videoUrl} inputMode="url" autoCapitalize="none" spellCheck={false}
+          aria-label="YouTube or Vimeo URL" placeholder="YouTube or Vimeo URL"
+          onChange={e => { setVideoUrl(e.target.value); setVideoError('') }}
+          onKeyDown={e => {
+            if (e.key === 'Enter') { e.preventDefault(); addVideo() }
+          }}/>
+        <button type="button" className="secondary" onClick={addVideo} disabled={reading || !videoUrl.trim()}>+ Add video</button>
+      </div>
+      {videoError && <p role="alert">{videoError}</p>}
+    </div>
+    {media.length > 0 && <div>{media.map((file,i) => {
+      const link = typeof file === 'string' ? videoLink(file) : undefined
+      return <div className="admin-row" key={i}>
+        {link ? <>
+          {link.poster && <img src={link.poster} alt=""/>}
+          <span>{i+1} · {link.provider}<a href={link.href} target="_blank" rel="noopener noreferrer">{link.href}</a></span>
+        </> : <><MediaPreview file={file}/><span>{i+1}{isVideo(file) && ' · Video'}</span></>}
+        <Order index={i} length={media.length} move={d=>setMedia(reorder(media,i,d))}/>
+        <button type="button" className="icon" aria-label={link || isVideo(file) ? 'Remove video' : 'Remove image'} onClick={()=>setMedia(media.filter((_,j)=>i!==j))}><X size={16}/></button>
+      </div>
+    })}</div>}
     <label>Description<textarea name="description" defaultValue={project?.description} rows={4} required /></label>
     <label>Credits<textarea name="credits" defaultValue={project?.credits} placeholder="One name and role per line" rows={2}/></label>
     <label>Links<textarea name="links" defaultValue={project?.links?.join('\n')} rows={2}
@@ -299,7 +340,7 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
       setState(saved)
       setDialog(undefined)
       setStatus('Published')
-      const paths = (s: Site) => s.projects.flatMap(p => [p.cover, ...p.images])
+      const paths = (s: Site) => s.projects.flatMap(p => [p.cover, ...p.images.filter(path => !path.includes('://'))])
       const keep = new Set(paths(next))
       const unused = paths(site).filter(path => !keep.has(path))
       if (unused.length) {

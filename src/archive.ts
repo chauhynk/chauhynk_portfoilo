@@ -1,3 +1,4 @@
+import type { VideoLink } from './projectLinks'
 import { references } from './references'
 
 export const colors = { Green: '#168449', Gray: '#606060', Blue: '#3668be', Red: '#c34137' }
@@ -19,7 +20,8 @@ export interface Block {
   title: string
   credits?: string
   links?: string[]
-  gallery?: string[]
+  gallery?: (string | VideoLink)[]
+  embeddedVideo?: VideoLink
   projectId?: string
   discipline?: string
   projectDate?: string

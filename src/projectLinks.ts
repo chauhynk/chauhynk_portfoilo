@@ -13,7 +13,7 @@ function videoPlayer(url: URL) {
     embed.searchParams.set('autoplay', '1')
     const start = params.get('t') || params.get('start')
     if (start && /^\d+s?$/.test(start)) embed.searchParams.set('start', start.replace(/s$/, ''))
-    return { provider: 'YouTube', src: embed.href }
+    return { provider: 'YouTube', src: embed.href, poster: 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' }
   }
   if (host === 'vimeo.com' || host === 'player.vimeo.com') {
     const match = path.match(/^\/(?:video\/|channels\/[^/]+\/|groups\/[^/]+\/videos\/|showcase\/\d+\/video\/)?(\d+)(?:\/([a-zA-Z0-9]+))?\/?$/)
@@ -40,6 +40,13 @@ export function projectLink(value: string) {
     return
   }
 }
+
+export function videoLink(value: string) {
+  const link = projectLink(value.trim())
+  if (link?.video) return { href: link.href, ...link.video }
+}
+
+export type VideoLink = NonNullable<ReturnType<typeof videoLink>>
 
 export function parseLinks(text: string) {
   const links = new Set<string>()
