@@ -6,7 +6,6 @@ import { ProjectThumbnail } from './ui'
 type IndexProps = {
   archive: Archive
   items: Item[]
-  matches: Item[]
   selection: Selection
   select: (next: Selection) => void
   list: boolean
@@ -14,16 +13,15 @@ type IndexProps = {
   reset: () => void
 }
 
-export function ProjectIndex({ archive, items, matches, selection, select, list, setList, reset }: IndexProps) {
+export function ProjectIndex({ archive, items, selection, select, list, setList, reset }: IndexProps) {
   // Counts reflect the other filters, so each option shows how many items it would reveal.
   const projects = items.filter(i => !isEmptySlot(i))
-  const results = matches.filter(i => !isEmptySlot(i))
   const categories = [...disciplines, ...(projects.some(i => !i.discipline) ? ['Uncategorized'] : [])]
   const years = [...new Set(projects.filter(i => i.projectDate).map(indexField.year))].sort().reverse()
   if (projects.some(i => !i.projectDate)) years.push('Undated')
 
   function options(key: 'discipline' | 'year', all: string, values: string[]) {
-    const pool = results.filter(item => matchesIndex(item, { ...selection, [key]: undefined }))
+    const pool = projects.filter(item => matchesIndex(item, { ...selection, [key]: undefined }))
     return [undefined, ...values].map(value => {
       const count = value ? pool.filter(item => indexField[key](item) === value).length : pool.length
       const active = selection[key] === value
@@ -36,7 +34,7 @@ export function ProjectIndex({ archive, items, matches, selection, select, list,
 
   function total(kind: Item['kind'], title: string) {
     const active = kind === selection.kind
-    const count = results.filter(i => matchesIndex(i, { ...selection, kind })).length
+    const count = projects.filter(i => matchesIndex(i, { ...selection, kind })).length
     return <button aria-pressed={active} onClick={() => select({ ...selection, kind: active ? undefined : kind })}>
       {title}<span>{count}</span>
     </button>

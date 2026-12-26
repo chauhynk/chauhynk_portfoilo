@@ -22,9 +22,6 @@
 }
 .project-index h1 button {
   color: var(--index-muted);
-  font-family: 'ABC Areal', 'Apple SD Gothic Neo', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif;
-  font-size: .94em;
-  letter-spacing: -.035em;
   text-align: left;
 }
 .project-index .slash { color: #999; }
@@ -99,7 +96,7 @@
 @media (max-width: 760px) {
   .index-page { --space: 16px; --index-cols: 2; --index-gap: calc(var(--index-size) * 1.5); }
   .project-index { padding: 24px 0 28px; }
-  .project-index h1 { font-size: clamp(22px, 6.3vw, 30px); margin-bottom: 1em; }
+  .project-index h1 { font-size: clamp(18px, 5.8vw, 30px); margin-bottom: 1em; }
   .index-columns { row-gap: 1.35em; }
   .index-columns h2 { margin-bottom: .4em; }
   .index-columns button { min-height: 34px; }

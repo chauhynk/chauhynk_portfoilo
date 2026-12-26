@@ -30,6 +30,7 @@ export interface Archive {
   name: string
   title: string
   description: string
+  cv?: string
   items: Item[] // most recently added first
   showReferences?: boolean
 }
@@ -54,12 +55,15 @@ export function matchesIndex(item: Item, selection: Selection) {
 }
 
 const profile = {
-  name: '윤찬혁',
+  name: 'Yun Chanhyeok',
   title: 'Project index',
   description: 'Independent design practice working across visual identity, printed matter and digital spaces.',
 }
 
 function upgradeProfile(archive: Archive): Archive {
+  if (archive.name === '윤찬혁' && archive.title === profile.title) {
+    return { ...archive, name: profile.name }
+  }
   if (archive.name === 'Chauhynk' && archive.title === 'Portfolio' && !archive.description) {
     return { ...archive, ...profile }
   }
@@ -149,6 +153,7 @@ export function parseArchive(json: string): Archive {
   const data = JSON.parse(json)
   const invalid = () => { throw new Error('Choose a valid portfolio archive (.json).') }
   if (!data || typeof data.name !== 'string' || typeof data.title !== 'string' ||
+    (data.cv !== undefined && typeof data.cv !== 'string') ||
     typeof data.description !== 'string' || !Array.isArray(data.items)) invalid()
   const ids = new Set<string>()
   for (const item of data.items as Item[]) {

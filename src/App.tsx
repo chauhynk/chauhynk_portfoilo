@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import {
   ArrowUpDown, Check, ChevronDown, Download, Ellipsis, LayoutGrid, List, Pencil, Plus,
-  FileCode2, Link2, Search, Square, SquareDashed, Trash2, Upload, X,
+  FileCode2, Link2, Square, SquareDashed, Trash2, Upload,
 } from 'lucide-react'
 import {
   colors, contains, downloadArchive, downloadWebsite, isBlock, isChannel, isEmptySlot, label, parseArchive,
@@ -11,13 +11,12 @@ import { BlockArt, Dialog, Menu, ProjectCard, ProjectDate, ReferenceCredit } fro
 import { BlockEditor, ChannelContents, ChannelEditor, ProfileEditor } from './Editors'
 import { ProjectIndex, ProjectTable } from './ProjectIndex'
 import { Viewer } from './Viewer'
-import mark from './mark.svg?inline'
 
 const filters = ['All', 'Channels', 'Blocks'] as const
 type Filter = typeof filters[number]
 const orders = ['Newest first', 'Oldest first', 'Name A–Z'] as const
 type Order = typeof orders[number]
-type Editor = { type: 'profile' | 'connections' } | { type: 'channel', item?: Channel } | { type: 'block', item?: Block }
+type Editor = { type: 'profile' | 'connections' | 'about' } | { type: 'channel', item?: Channel } | { type: 'block', item?: Block }
 type Confirmation = { title: string, body: string, action: string, confirm: () => void }
 function route() {
   const [, id, block] = location.hash.split('/')
@@ -30,7 +29,6 @@ function path(id?: string, block?: string) {
 export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean }) {
   const [archive, setArchive] = useState(initial)
   const [view, setView] = useState(route)
-  const [query, setQuery] = useState('')
   const [selection, select] = useState<Selection>({})
   const [filter, setFilter] = useState<Filter>('All')
   const [order, setOrder] = useState<Order>(orders[0])
@@ -39,7 +37,6 @@ export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean
   const [confirmation, setConfirmation] = useState<Confirmation>()
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const search = useRef<HTMLInputElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const { name, title } = archive
   const preview = archive.showReferences
@@ -49,14 +46,9 @@ export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean
   const blocks = items.filter(isBlock)
   const current = channels.find(c => c.id === view.id)
   const active = blocks.find(b => b.id === view.block)
-  const term = query.trim().toLowerCase()
   const scoped = current ? items.filter(item => contains(item, current)) : items
-  const matches = scoped.filter(item => !term ||
-    [label(item), item.description, item.discipline ?? '', item.projectDate ?? '', isBlock(item) && item.type !== 'image' ? item.content : '',
-      channels.filter(c => contains(item, c)).map(c => c.title).join(' ')]
-      .some(value => value.toLowerCase().includes(term)))
-  const groups = { All: matches, Channels: matches.filter(isChannel), Blocks: matches.filter(isBlock) }
-  const visible = current ? [...groups[filter]] : matches.filter(i => matchesIndex(i, selection))
+  const groups = { All: scoped, Channels: scoped.filter(isChannel), Blocks: scoped.filter(isBlock) }
+  const visible = current ? [...groups[filter]] : items.filter(i => matchesIndex(i, selection))
   if (order === 'Oldest first') visible.reverse()
   if (order === 'Name A–Z') visible.sort((a, b) => label(a).localeCompare(label(b)))
   const sequence = visible.filter(isBlock)
@@ -69,7 +61,6 @@ export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean
     const change = () => {
       const next = route()
       if (next.id !== view.id) {
-        setQuery('')
         setFilter('All')
         window.scrollTo(0, 0)
       }
@@ -77,22 +68,11 @@ export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean
       setConfirmation(undefined)
       setView(next)
     }
-    const keys = (e: KeyboardEvent) => {
-      if (e.key === '/' && !document.querySelector('dialog[open]') && document.activeElement !== search.current) {
-        e.preventDefault()
-        search.current?.focus()
-      }
-    }
     window.addEventListener('hashchange', change)
-    document.addEventListener('keydown', keys)
-    return () => {
-      window.removeEventListener('hashchange', change)
-      document.removeEventListener('keydown', keys)
-    }
+    return () => window.removeEventListener('hashchange', change)
   }, [view.id])
 
   function go(c?: Channel) {
-    setQuery('')
     setFilter('All')
     if (!c && !current) select({})
     location.hash = path(c?.id)
@@ -137,7 +117,6 @@ export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean
         if (isChannel(item)) go(item)
         else {
           if (current && !contains(item, current)) go()
-          setQuery('')
           setFilter('All')
           setOrder(orders[0])
           window.scrollTo(0, 0)
@@ -177,22 +156,13 @@ export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean
   const close = () => setEditor(undefined)
   const activeSource = active && originals.get(active.id)
   const channelSource = current && originals.get(current.id)
-  const emptyFilter = !!term || filter !== 'All' || (!current && (selection.year || selection.discipline || selection.kind))
+  const emptyFilter = filter !== 'All' || (!current && (selection.year || selection.discipline || selection.kind))
   const sort = <Menu name="Sort" className="sort" trigger={<><span>{order}</span><ChevronDown size={15}/><ArrowUpDown size={17}/></>}>
     {orders.map(o => <button key={o} onClick={() => setOrder(o)}>{o}{order === o && <Check/>}</button>)}
   </Menu>
 
   return <>
     <header>
-      <button className="brand" aria-label="Portfolio home" onClick={() => go()}><img src={mark} alt=""/></button>
-      <div className="search">
-        <Search size={18}/>
-        <input aria-label="Search" placeholder={current ? 'Search channel' : 'Search'} ref={search}
-          value={query} onChange={e => setQuery(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Escape') { setQuery(''); e.currentTarget.blur() } }} />
-        {query ? <button className="icon" onClick={() => { setQuery(''); search.current?.focus() }} aria-label="Clear search"><X size={16}/></button> : <kbd>/</kbd>}
-      </div>
-      <div className="spacer"/>
       {!readOnly && <>
         <Menu name="New" className="new" trigger={<><Plus size={19} /><span>New</span></>}>
           <button onClick={newBlock}><SquareDashed/>New block</button>
@@ -219,10 +189,10 @@ export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean
         </Menu>
         <input type="file" ref={file} hidden accept=".json,application/json" onChange={load}/>
       </>}
-      {readOnly && <button className="trigger" onClick={() => go()}>{name}</button>}
+      <button className="trigger about-link" aria-haspopup="dialog" onClick={() => setEditor({ type: 'about' })}>About</button>
     </header>
     <main className={current ? 'channel-page' : 'index-page'}>
-      {!current ? <ProjectIndex archive={archive} items={items} matches={matches}
+      {!current ? <ProjectIndex archive={archive} items={items}
         selection={selection} select={select} list={list} setList={setList} reset={() => go()} /> : <>
         <div className="intro">
           <div className="heading">
@@ -284,18 +254,22 @@ export function App({ initial, readOnly }: { initial: Archive, readOnly: boolean
       </section>}
       {!visible.length && <div className="empty">
         <h2>{emptyFilter ? 'No matching items' : 'Nothing here yet'}</h2>
-        {emptyFilter ? <button className="secondary" onClick={() => { setQuery(''); setFilter('All'); if (!current) select({}) }}>Clear filters</button> :
+        {emptyFilter ? <button className="secondary" onClick={() => { setFilter('All'); if (!current) select({}) }}>Clear filters</button> :
           !readOnly && <button className="secondary" onClick={newBlock}><Plus size={16}/>Add a block</button>}
       </div>}
     </main>
     {active && activeSource && isBlock(activeSource) && !editor && <Viewer key={active.id} block={active} blocks={sequence.includes(active) ? sequence : [active]}
-      credits={active.credits?.trim() || (name === '윤찬혁' ? 'Yun Chanhyeok' : name)}
+      credits={active.credits?.trim() || name}
       close={() => show()} navigate={show}
       isReference={active !== activeSource} readOnly={readOnly}
       edit={() => setEditor({ type: 'block', item: activeSource })} remove={() => askRemove(activeSource)}/>}
+    {editor?.type === 'about' && <Dialog className="about" title={name} onClose={close}>
+      <h3>Curriculum vitae</h3>
+      <p>{archive.cv || 'Coming soon.'}</p>
+    </Dialog>}
     {editor?.type === 'profile' && <ProfileEditor archive={archive} save={data => commit(data)} close={close}/>}
     {editor?.type === 'connections' && current && <ChannelContents archive={archive} channel={current}
-      close={close} save={data => commit(data, () => { setFilter('All'); setQuery('') })}/>}
+      close={close} save={data => commit(data, () => setFilter('All'))}/>}
     {editor?.type === 'channel' && <ChannelEditor channel={editor.item} close={close} save={saveItem}
       current={current} channels={channels.filter(c => c.id !== editor.item?.id)}
       remove={editor.item && (() => askRemove(editor.item!))}/>}

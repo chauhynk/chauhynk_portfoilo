@@ -22,6 +22,9 @@ dialog::backdrop { background: rgb(25 25 25 / .38); }
 h2 { font-size: var(--text-xl); line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
 .dialog-body > h2 { margin: 0 34px 22px 0; }
 .dialog-body p { margin: 12px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.about { border-radius: 2px; color: #333; }
+.about h3 { font-size: var(--text-sm); font-weight: 400; color: #696969; border-bottom: 1px solid var(--line); padding-bottom: 5px; }
+.about p { font-size: var(--text-sm); margin-bottom: 0; }
 form, form label { display: flex; flex-direction: column; }
 form { gap: 16px; }
 form label, legend {
