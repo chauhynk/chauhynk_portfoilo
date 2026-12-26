@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { bucket, configured, connect, imageUrl, publish, publishedArchive, readSite, type Project, type Site, type Snapshot, url } from './backend'
 import { imageTypes, isBlock, label, type Item } from './archive'
 import { App } from './App'
-import { disciplines, type Discipline } from './references'
+import { disciplines } from './references'
 import { Dialog, Menu } from './ui'
 import setupSql from '../supabase/setup.sql?raw'
 import './admin.css'
@@ -139,7 +139,10 @@ function Order({ index, length, move }: {index: number, length: number, move: (d
 }
 
 type Draft = Omit<Project, 'cover' | 'images'> & { cover: Photo, images: Photo[] }
-function ProjectForm({ project, save }: {project?: Project, save: (draft: Draft) => void}) {
+function ProjectForm({ project, categories, save }: {
+  project?: Project, categories: string[], save: (draft: Draft) => void
+}) {
+  const [category, setCategory] = useState(project?.discipline ?? categories[0])
   const [cover, setCover] = useState<Photo | undefined>(project?.cover)
   const [photos, setPhotos] = useState<Photo[]>(project?.images ?? [])
   const [error, setError] = useState('')
@@ -164,17 +167,28 @@ function ProjectForm({ project, save }: {project?: Project, save: (draft: Draft)
     if (!cover) return setError('대표 이미지를 선택하세요.')
     const data = new FormData(e.currentTarget)
     const field = (name: string) => String(data.get(name)).trim()
+    const name = category || field('newCategory').replace(/\s+/g, ' ').normalize()
+    if (!name) return setError('카테고리 이름을 입력하세요.')
+    const discipline = categories.find(value => value.toLowerCase() === name.toLowerCase()) ?? name
     if (!field('title') || !field('description')) return setError('제목과 설명을 입력하세요.')
     setError('')
     save({id: project?.id ?? crypto.randomUUID(), title: field('title'), description: field('description'),
-      projectDate: field('date'), discipline: field('category') as Discipline, credits: field('credits'), cover, images: photos})
+      projectDate: field('date'), discipline, credits: field('credits'), cover, images: photos})
   }
   return <form onSubmit={submit}>
     <label>Title<input name="title" defaultValue={project?.title} required maxLength={160}/></label>
     <div className="project-fields">
-      <label>Category<select name="category" defaultValue={project?.discipline}>{disciplines.map(d => <option key={d}>{d}</option>)}</select></label>
+      <label>Category
+        <select name="category" value={category} onChange={e => setCategory(e.target.value)}>
+          {categories.map(value => <option key={value}>{value}</option>)}
+          <option value="">+ Add category</option>
+        </select>
+      </label>
       <label>Added<input name="date" type="date" defaultValue={project?.projectDate ?? new Date().toLocaleDateString('sv-SE')} required max="9999-12-31"/></label>
     </div>
+    {!category && <label>New category
+      <input name="newCategory" autoFocus required pattern=".*\S.*" maxLength={60} placeholder="Category name"/>
+    </label>}
     <label>Thumbnail
       <span className="upload-area">{cover && <PhotoPreview photo={cover}/>} {cover ? 'Replace image' : '+ Choose image'}
         <input aria-label="Thumbnail" type="file" accept={imageTypes.join(',')} disabled={reading}
@@ -211,6 +225,7 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
   const archive = publishedArchive(state.site)
   const preview = archive.showReferences
   const site = preview ? initialSite : state.site ?? initialSite
+  const categories = [...new Set([...disciplines, ...(site.customCategories ?? []), ...site.projects.map(p => p.discipline)])]
   useEffect(() => {
     if (!status) return
     const timer = window.setTimeout(() => setStatus(''), 4000)
@@ -250,6 +265,9 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
           ? site.projects.map(item => item.id === project.id ? project : item)
           : [project, ...site.projects]
         next = { ...site, projects }
+        if (!categories.includes(project.discipline)) {
+          next.customCategories = [...(site.customCategories ?? []), project.discipline]
+        }
       }
       publishing = true
       setBusy('Publishing…')
@@ -341,7 +359,7 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
               <button className="secondary" onClick={()=>open(undefined)}>Cancel</button>
               <button className="publish" onClick={()=>commit({...site,projects:site.projects.filter(p=>p.id!==selected?.id)})}>Delete</button>
             </div>
-          </> : <ProjectForm project={selected} save={draft=>commit(site,draft)}/>}
+          </> : <ProjectForm project={selected} categories={categories} save={draft=>commit(site,draft)}/>}
         </fieldset>
         {busy && <p role="status">{busy}</p>}
         {error && <p role="alert">{error}</p>}

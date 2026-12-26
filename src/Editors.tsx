@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Check, ImagePlus, Link2, Type, Upload, Trash2 } from 'lucide-react'
 import { colors, contains, imageTypes, isChannel, isEmptySlot, label, validLink, type Archive, type Block, type Channel, type Color } from './archive'
-import { disciplines, type Discipline } from './references'
+import { disciplines } from './references'
 import { BlockArt, Dialog } from './ui'
 
 interface Actions {
@@ -14,11 +14,13 @@ function itemId() {
 }
 
 function ProjectFields({ item }: { item?: Block | Channel }) {
+  const categories = new Set<string>(disciplines)
+  if (item?.discipline) categories.add(item.discipline)
   return <div className="project-fields">
     <label>Discipline
       <select name="discipline" defaultValue={item?.discipline ?? ''}>
         <option value="">Uncategorized</option>
-        {disciplines.map(d => <option key={d}>{d}</option>)}
+        {[...categories].map(d => <option key={d}>{d}</option>)}
       </select>
     </label>
     <label>Project date<input type="date" name="projectDate" max="9999-12-31" defaultValue={item?.projectDate} /></label>
@@ -27,7 +29,7 @@ function ProjectFields({ item }: { item?: Block | Channel }) {
 
 function projectFields(data: FormData) {
   return {
-    discipline: (data.get('discipline') || undefined) as Discipline | undefined,
+    discipline: String(data.get('discipline') || '') || undefined,
     projectDate: String(data.get('projectDate')) || undefined,
   }
 }

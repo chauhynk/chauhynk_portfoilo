@@ -221,7 +221,7 @@ sup { font-size: var(--text-xs); font-weight: 400; transform: translateY(-3px); 
   overflow-wrap: anywhere;
 }
 .project-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
-.project-meta { font-size: var(--text-sm); line-height: 1.35; }
+.project-meta { overflow-wrap: anywhere; font-size: var(--text-sm); line-height: 1.35; }
 .project-date, .channel-count { font-size: var(--text-xs); line-height: 1.35; }
 .intro .project-date { display: block; margin-top: 8px; }
 .art, .image, .placeholder {
@@ -231,7 +231,6 @@ sup { font-size: var(--text-xs); font-weight: 400; transform: translateY(-3px); 
   min-width: 0;
   min-height: 0;
 }
-.grid .image { object-fit: cover; }
 .image { object-fit: contain; }
 .placeholder { background-color: #eee; stroke: #c1c1c1; stroke-width: 1px; }
 .text-art, .link-art {

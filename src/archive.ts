@@ -1,4 +1,4 @@
-import { disciplines, references, type Discipline } from './references'
+import { references } from './references'
 
 export const colors = { Green: '#168449', Gray: '#606060', Blue: '#3668be', Red: '#c34137' }
 export type Color = keyof typeof colors
@@ -6,7 +6,7 @@ export interface Channel {
   id: string
   kind: 'channel'
   title: string
-  discipline?: Discipline
+  discipline?: string
   projectDate?: string
   cover?: string
   description: string
@@ -20,7 +20,7 @@ export interface Block {
   credits?: string
   gallery?: string[]
   projectId?: string
-  discipline?: Discipline
+  discipline?: string
   projectDate?: string
   description: string
   type: 'placeholder' | 'image' | 'text' | 'link'
@@ -163,7 +163,7 @@ export function parseArchive(json: string): Archive {
     if (!item || typeof item.id !== 'string' || !/^[\w-]+$/.test(item.id) ||
         ids.has(item.id) || typeof item.title !== 'string' || typeof item.description !== 'string') invalid()
     ids.add(item.id)
-    if (item.discipline !== undefined && !disciplines.includes(item.discipline)) invalid()
+    if (item.discipline !== undefined && (typeof item.discipline !== 'string' || !item.discipline.trim() || item.discipline.length > 60)) invalid()
     if (item.projectDate !== undefined && (typeof item.projectDate !== 'string' ||
         !/^\d{4}-\d{2}-\d{2}$/.test(item.projectDate))) invalid()
     if (!Array.isArray(item.channels) || !item.channels.every(id => typeof id === 'string' && id !== item.id)) invalid()

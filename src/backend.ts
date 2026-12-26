@@ -1,6 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { emptyArchive, type Archive, type Block } from './archive'
-import { type Discipline } from './references'
 
 // Only the browser-safe project URL and publishable key belong here.
 export const url = import.meta.env.VITE_SUPABASE_URL || ''
@@ -19,13 +18,17 @@ export type Project = {
   id: string
   title: string
   description: string
-  discipline: Discipline
+  discipline: string
   projectDate: string
   credits: string
   cover: string
   images: string[]
 }
-export type Site = Pick<Archive, 'name' | 'title' | 'description' | 'cv'> & { projects: Project[], hiddenReferences?: string[] }
+export type Site = Pick<Archive, 'name' | 'title' | 'description' | 'cv'> & {
+  projects: Project[]
+  hiddenReferences?: string[]
+  customCategories?: string[]
+}
 export type Snapshot = { revision: number, site: Site | null }
 
 export async function readSite(client: SupabaseClient) {

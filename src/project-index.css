@@ -43,10 +43,12 @@
   width: 100%;
   text-align: left;
   min-height: 1.85em;
+  overflow-wrap: anywhere;
   color: var(--index-muted);
   gap: .55em;
 }
 .index-columns button span {
+  flex: none;
   margin-left: auto;
   font-weight: 400;
   color: var(--index-muted);
