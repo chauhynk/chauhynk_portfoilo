@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/prepare-pdf.mjs",
+    "prebuild": "node scripts/prepare-pdf.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:pages": "node scripts/prepare-areal.mjs && npm run build -- --mode pages && node scripts/admin-page.mjs",
@@ -13,6 +15,7 @@
     "@fontsource-variable/noto-sans-kr": "6.0.0",
     "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^0.577.0",
+    "pdfjs-dist": "6.5.438",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"
   },

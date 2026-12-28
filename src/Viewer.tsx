@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Play, Trash2 } from 'lucide-react'
 import { indexField, isEmptySlot, label, referenceFor, type Block } from './archive'
-import { isVideo } from './media'
+import { PdfPanel } from './PdfPanel'
+import { isPdf, isVideo } from './media'
 import { displayLinks, type VideoLink } from './projectLinks'
 import { CvLanguage } from './CvLanguage'
 import { projectEnglish } from './projectText'
@@ -81,7 +82,8 @@ export function Viewer({ block, blocks, credits, english, setEnglish, close, edi
   const media = block.gallery ?? [block.embeddedVideo ?? block.content]
   const first = media[0]
   const [inline, setInline] = useState<string>()
-  const preview = firstVideo && block.gallery && !media.some(item => typeof item !== 'string' || isVideo(item)) &&
+  const firstIsPdf = block.type === 'image' && typeof first === 'string' && isPdf(first)
+  const preview = firstVideo && block.gallery && !firstIsPdf && !media.some(item => typeof item !== 'string' || isVideo(item)) &&
     <PlayButton name={'Play featured ' + firstVideo.name} play={() => setPlaying(firstVideo.href)}/>
   const stage = useRef<HTMLDivElement>(null)
   const player = useRef<HTMLDivElement>(null)
@@ -115,12 +117,13 @@ export function Viewer({ block, blocks, credits, english, setEnglish, close, edi
       <button className="icon" aria-label="Next block" onClick={() => navigate(next)}><ChevronRight /></button>
     </div>}
     <div className="stage" ref={stage} onPlay={() => setInline(undefined)}>
-      {media.length > 1
+      {media.length > 1 || firstIsPdf
         ? <div className="project-gallery" inert={!!video} tabIndex={0} aria-label="Project media">
           {media.map((src, i) => {
             const mediaTitle = title + ' ' + (i + 1)
             if (typeof src !== 'string') return <InlineVideo key={src.href} link={src} title={mediaTitle}
               active={inline === src.href} play={() => playInline(src)}/>
+            if (isPdf(src)) return <PdfPanel key={src} src={src} title={mediaTitle}/>
             if (isVideo(src)) return <VideoClip key={src} src={src} title={mediaTitle}/>
             const image = <img key={src} src={src} alt={mediaTitle} loading={i ? 'lazy' : 'eager'}/>
             return i === 0 && preview ? <div key={src} className="video-preview">{image}{preview}</div> : image

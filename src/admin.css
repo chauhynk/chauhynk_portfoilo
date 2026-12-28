@@ -100,3 +100,4 @@
 .category-options input[type=checkbox] { width: 15px; height: 15px; margin: 0; flex: none; accent-color: var(--ink); }
 .category-add { display: flex; gap: 4px; align-items: center; padding: 5px; }
 .category-add input[name=newCategory] { min-width: 0; height: 36px; border: none; padding: 6px; }
+.admin-dialog .media-limits { margin: 0 0 8px; color: #696969; font-size: var(--text-xs); }

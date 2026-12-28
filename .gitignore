@@ -5,3 +5,4 @@ dist/
 .npm/
 # Dinamo permits web use of ABC Areal, but excludes public font repositories.
 src/fonts/*.woff2
+public/pdfjs/

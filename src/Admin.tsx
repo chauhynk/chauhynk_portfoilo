@@ -1,10 +1,11 @@
 import { CvFields, readCv } from './CvFields'
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, Ellipsis, LogOut, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, Ellipsis, FileText, LogOut, Pencil, Plus, Trash2, X } from 'lucide-react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { bucket, configured, connect, imageUrl, publish, publishedArchive, readSite, type Project, type Site, type Snapshot, url } from './backend'
 import { imageTypes, isBlock, label, type Item } from './archive'
-import { checkVideo, isVideo, videoTypes } from './media'
+import { checkPdf } from './pdf'
+import { checkVideo, isPdf, isVideo, mediaSizeLimit, videoTypes } from './media'
 import { projectEnglish } from './projectText'
 import { parseLinks, videoLink } from './projectLinks'
 import { collectionPath, moveProject, type Collection } from './collections'
@@ -189,8 +190,11 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
     setError('')
     try {
       for (const file of files) {
-        if (file.size > 20 * 1024 * 1024) throw new Error()
-        if (multiple && isVideo(file)) await checkVideo(file)
+        if (file.size > mediaSizeLimit(file)) throw new Error()
+        if (multiple && isPdf(file)) {
+          try { await checkPdf(file) }
+          catch { return setError('PDF를 열 수 없습니다. 암호가 없고 손상되지 않은 PDF인지 확인하세요.') }
+        } else if (multiple && isVideo(file)) await checkVideo(file)
         else {
           if (!imageTypes.includes(file.type)) throw new Error()
           const bitmap = await createImageBitmap(file)
@@ -200,7 +204,7 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
       if (multiple) setMedia(old => [...old, ...files])
       else setCover(files[0])
     } catch {
-      setError(multiple ? '파일당 20MB 이하의 이미지, GIF 또는 재생 가능한 MP4·WebM 영상을 선택하세요.'
+      setError(multiple ? 'PDF는 50MB, 이미지·GIF·MP4·WebM은 20MB 이하의 파일을 선택하세요.'
         : '파일당 20MB 이하의 JPG, PNG, WEBP, GIF, AVIF 이미지를 선택하세요.')
     }
     finally { setReading(false) }
@@ -249,12 +253,13 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
       </span>
     </label>
     <label>{work ? 'Work media (optional)' : 'Project media'}
-      <span className="upload-area">+ Add images, GIFs or videos
-        <input aria-label={work ? 'Work media' : 'Project media'} type="file" multiple accept={[...imageTypes, ...videoTypes].join(',')} disabled={reading}
+      <span className="upload-area">+ Add images, GIFs, PDFs or videos
+        <input aria-label={work ? 'Work media' : 'Project media'} type="file" multiple accept={[...imageTypes, ...videoTypes, 'application/pdf'].join(',')} disabled={reading}
           onChange={e => { void add(Array.from(e.target.files ?? []), true); e.target.value = '' }}/>
       </span>
     </label>
     <div>
+      <p className="media-limits">PDF up to 50 MB · Images and videos up to 20 MB each</p>
       <div className="video-entry">
         <input value={videoUrl} inputMode="url" autoCapitalize="none" spellCheck={false}
           aria-label="YouTube or Vimeo URL" placeholder="YouTube or Vimeo URL"
@@ -272,9 +277,12 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
         {link ? <>
           {link.poster && <img src={link.poster} alt=""/>}
           <span>{i+1} · {link.provider}<a href={link.href} target="_blank" rel="noopener noreferrer">{link.href}</a></span>
+        </> : isPdf(file) ? <>
+          <FileText size={24} aria-hidden="true"/>
+          <span>{i+1} · PDF{typeof file !== 'string' && ' · ' + file.name}</span>
         </> : <><MediaPreview file={file}/><span>{i+1}{isVideo(file) && ' · Video'}</span></>}
         <Order index={i} length={media.length} move={d=>setMedia(reorder(media,i,d))}/>
-        <button type="button" className="icon" aria-label={link || isVideo(file) ? 'Remove video' : 'Remove image'} onClick={()=>setMedia(media.filter((_,j)=>i!==j))}><X size={16}/></button>
+        <button type="button" className="icon" aria-label={link || isVideo(file) ? 'Remove video' : isPdf(file) ? 'Remove PDF' : 'Remove image'} onClick={()=>setMedia(media.filter((_,j)=>i!==j))}><X size={16}/></button>
       </div>
     })}</div>}
     <label>{work ? 'Description (optional)' : 'Description'}<textarea name="description" defaultValue={project?.description} rows={4} required={!work} /></label>
@@ -292,7 +300,7 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
     <label>Links<textarea name="links" defaultValue={project?.links?.join('\n')} rows={2}
       placeholder="YouTube, Vimeo or website · One URL per line" inputMode="url" autoCapitalize="none" spellCheck={false}/></label>
     {error && <p role="alert">{error}</p>}
-    <button className="publish" disabled={reading}>{reading ? 'Reading images…' : work ? 'Publish work' : 'Publish project'}</button>
+    <button className="publish" disabled={reading}>{reading ? 'Reading files…' : work ? 'Publish work' : 'Publish project'}</button>
   </form>
 }
 
@@ -337,6 +345,7 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
         setBusy('Uploading ' + file.name)
         const path = crypto.randomUUID() + '.' + file.type.split('/')[1]
         const {error} = await files.upload(path, file, {upsert:false, contentType:file.type})
+        if (error && isPdf(file)) throw new Error('PDF 업로드에 실패했습니다. 저장소의 application/pdf 허용 설정과 50MB 제한을 확인하세요.')
         if (error) throw new Error(isVideo(file)
           ? '영상 업로드에 실패했습니다. 저장소의 MP4·WebM 허용 설정과 20MB 용량 제한을 확인하세요.'
           : '이미지 업로드에 실패했습니다. 파일 크기와 저장소 권한을 확인하세요.')

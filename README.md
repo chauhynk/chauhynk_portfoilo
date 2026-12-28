@@ -6,13 +6,15 @@
 
 [방문자](https://chauhynk.github.io/chauhynk_portfoilo/)는 읽기 전용입니다. [관리자](https://chauhynk.github.io/chauhynk_portfoilo/admin/)에서 Supabase Auth에 등록한 이메일과 비밀번호로 로그인합니다. 사이트 코드를 수정할 때만 GitHub Pages를 다시 배포합니다.
 
-- 로그인하면 방문자와 같은 포트폴리오 화면에 관리자 도구가 표시됩니다. **+ New**에서 제목, 분야, 날짜, 대표 이미지, 설명과 참여자를 입력하고 **Publish project**로 게시합니다. **Project media**에서 이미지, 움직이는 GIF, MP4, WebM을 함께 선택하고 순서를 바꿀 수 있습니다. 대표 이미지로는 정지 이미지나 GIF를 사용합니다. 상세 파일을 추가하지 않으면 대표 이미지를 보여 줍니다. 파일당 20MB까지 가능합니다.
+- 로그인하면 방문자와 같은 포트폴리오 화면에 관리자 도구가 표시됩니다. **+ New**에서 제목, 분야, 날짜, 대표 이미지, 설명과 참여자를 입력하고 **Publish project**로 게시합니다. **Project media**에서 이미지, 움직이는 GIF, PDF, MP4, WebM을 함께 선택하고 순서를 바꿀 수 있습니다. 대표 이미지로는 정지 이미지나 GIF를 사용합니다. 상세 파일을 추가하지 않으면 대표 이미지를 보여 줍니다. PDF는 파일당 50MB, 이미지와 영상은 파일당 20MB까지 가능합니다.
 - **Category → + Add category**를 선택하고 **New category**에 이름을 입력합니다. 게시하면 다음 작업에도 선택할 수 있고 해당 카테고리의 프로젝트가 있는 동안 방문자 화면의 **Discipline** 필터에도 표시됩니다.
 - 이미지 사이에 영상을 넣으려면 **Project media**의 **YouTube or Vimeo URL**에 영상 주소를 붙여넣고 **+ Add video**를 누릅니다. 목록의 ↑ ↓로 위치를 정한 뒤 **Publish project**로 저장합니다. 영상은 그 자리에서 재생됩니다.
 - **Credits** 아래의 **Links**에 웹 주소를 한 줄에 하나씩 입력합니다. YouTube와 Vimeo 영상은 상세 화면에서 재생할 수 있습니다. Project media에 영상이 없으면 첫 이미지 중앙의 재생 버튼으로 첫 영상 링크를 엽니다. ↗를 누르면 원본을 새 탭에서 엽니다. 링크를 입력하지 않으면 상세 화면의 해당 항목은 숨겨집니다.
 - 카드에 마우스를 올린 뒤 오른쪽 위 **⋯**를 누르거나 표에서 **⋯**를 누르면 수정, 순서 변경, 삭제 메뉴가 열립니다. 터치 화면에서는 카드에 **⋯**가 항상 표시됩니다. 상세 화면에서도 프로젝트를 수정하거나 삭제할 수 있습니다. **Delete project → Delete**로 확인하면 프로젝트 전체와 해당 이미지가 삭제됩니다.
 - **Admin → About & CV**에서 [국문·영문 CV](https://chauhynk.com/#/cv)의 소개, 학력, 연락처와 이력 표를 편집할 수 있습니다. **KR/EN**으로 편집 언어를 선택하세요. 행 추가·삭제, 연도, 이메일과 Instagram은 두 언어가 공유합니다. 영문 번역을 비워 둔 칸에는 국문 내용이 표시됩니다. 편집한 뒤 **Publish changes**로 저장합니다. 방문자는 상단 **About**에서 CV를 볼 수 있습니다. 프로젝트나 프로필을 처음 게시하면 참고 이미지가 모두 사라지고 직접 등록한 내용만 공개됩니다. 그 전에 참고 이미지를 하나씩 숨기려면 **⋯ → Remove reference → Remove**를 선택합니다.
 - 방문자 페이지는 Supabase Realtime을 구독합니다. 연결이 끊긴 경우 탭에 돌아올 때와 30초 간격으로 변경을 확인합니다. 여러 관리 창에서 이전 버전을 덮어쓰지 않도록 저장 시 버전을 대조합니다.
+
+기존 저장소에서 PDF를 올리려면 Supabase SQL Editor에서 [PDF 형식 추가](supabase/enable-pdf.sql)를 한 번 실행합니다. 암호가 없는 PDF를 Project media 또는 Work media에 추가하면 각 페이지가 가로폭에 맞춰 이어집니다. PDF 원본도 공개되므로 비공개 정보가 포함되지 않았는지 확인하세요.
 
 기존 이미지 전용 저장소에서 MP4·WebM을 직접 올리려면 Supabase SQL Editor에서 [영상 형식 추가](supabase/enable-video.sql)를 한 번 실행합니다. GIF와 외부 링크에는 이 설정이 필요하지 않습니다.
 

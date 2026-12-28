@@ -20,3 +20,11 @@ export async function checkVideo(file: File) {
     URL.revokeObjectURL(url)
   }
 }
+
+export function isPdf(media: File | string) {
+  return typeof media === 'string' ? /\.pdf$/i.test(media) : media.type === 'application/pdf'
+}
+
+export function mediaSizeLimit(file: File) {
+  return (isPdf(file) ? 50 : 20) * 1024 * 1024
+}
