@@ -11,6 +11,9 @@ export function PdfPanel({ src, title, preview, cover, gap }: Props) {
   const [width, setWidth] = useState(0)
   const [near, setNear] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [previewState, setPreviewState] = useState<'pending' | 'ready' | 'failed'>('pending')
+  const [retry, setRetry] = useState(false)
+  const [startPdf, setStartPdf] = useState(false)
 
   useEffect(() => {
     const node = panel.current!
@@ -36,7 +39,26 @@ export function PdfPanel({ src, title, preview, cover, gap }: Props) {
   }, [])
 
   useEffect(() => {
-    if (!near) return
+    if (!near || startPdf) return
+    if (!preview || previewState === 'failed') {
+      setStartPdf(true)
+      return
+    }
+
+    // Let the browser paint the preview before parsing PDF.js and starting a worker.
+    // A stalled image request must never prevent the original from opening.
+    if (previewState !== 'ready') {
+      const timeout = window.setTimeout(() => setStartPdf(true), 3500)
+      return () => clearTimeout(timeout)
+    }
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setStartPdf(true))
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [near, startPdf, previewState, preview?.image])
+
+  useEffect(() => {
+    if (!startPdf) return
     let closed = false
     let task: PDFDocumentLoadingTask | undefined
     async function load() {
@@ -56,13 +78,25 @@ export function PdfPanel({ src, title, preview, cover, gap }: Props) {
       closed = true
       void task?.destroy()
     }
-  }, [src, near])
+  }, [src, startPdf])
 
   const ratio = preview?.ratio ?? 1
+  let previewSrc = preview?.image
+  if (previewSrc && retry) {
+    const retryUrl = new URL(previewSrc, location.href)
+    retryUrl.searchParams.set('retry', '1')
+    previewSrc = retryUrl.href
+  }
   return <div ref={panel} className="pdf-panel" style={{ marginTop: gap }} role="group" aria-label={title + ' PDF'}>
     <div className="pdf-first" style={pages.length && width ? undefined : { aspectRatio: ratio }}>
-      {cover && <img className="pdf-cover" src={cover} alt=""/>}
-      {preview && <img className="pdf-preview" src={preview.image} alt="" loading={cover ? 'eager' : 'lazy'}/>}
+      {cover && <img className="pdf-cover" src={cover} alt="" fetchPriority={preview ? 'low' : 'high'}/>}
+      {previewSrc && previewState !== 'failed' && <img className="pdf-preview"
+        src={previewSrc} alt="" loading={cover || near ? 'eager' : 'lazy'}
+        fetchPriority={cover || near ? 'high' : 'auto'}
+        onLoad={e => {
+          void e.currentTarget.decode().then(() => setPreviewState('ready'), () => setPreviewState('failed'))
+        }}
+        onError={() => retry ? setPreviewState('failed') : setRetry(true)}/>}
       {!!width && pages[0] && <PdfPage page={pages[0]} width={width} fail={setFailed}/>}
     </div>
     {!!width && pages.slice(1).map(page => <PdfPage key={page.pageNumber} page={page} width={width} fail={setFailed}/>)}

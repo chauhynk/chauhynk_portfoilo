@@ -80,8 +80,8 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
     for (const src of [firstPreview, secondPreview]) {
       if (!src) continue
       const image = new Image()
-      image.fetchPriority = 'low'
       image.src = src
+      void image.decode().catch(() => {})
     }
   }, [firstPreview, secondPreview])
 

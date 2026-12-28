@@ -1,4 +1,3 @@
-import { loadPdfLibrary } from './pdf'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, X } from 'lucide-react'
 import { isPdf, isVideo } from './media'
@@ -82,8 +81,11 @@ export function prepareProject(item: Item) {
   const first = item.gallery?.[0]
   if (typeof first !== 'string' || !isPdf(first)) return
   const preview = item.pdfPreviews?.[first]
-  if (preview) new Image().src = preview.image
-  void loadPdfLibrary().catch(() => {})
+  if (!preview) return
+  const image = new Image()
+  image.fetchPriority = 'high'
+  image.src = preview.image
+  void image.decode().catch(() => {})
 }
 
 export function ProjectThumbnail({ item }: { item: Item }) {

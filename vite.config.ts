@@ -6,11 +6,11 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
-    // Keep offline exports self-contained. Both Pages routes share on-demand font assets.
+    // Keep offline exports self-contained. Pages should fetch fonts and demo images only when used.
     viteSingleFile({
       overrideConfig: mode === 'pages' ? {
         base: '/',
-        build: { assetsInlineLimit: file => !file.endsWith('.woff2'), cssCodeSplit: false },
+        build: { assetsInlineLimit: file => !/\.(woff2|webp)$/.test(file), cssCodeSplit: false },
       } : {},
     }),
     !existsSync('src/fonts/ABCAreal.woff2') && {

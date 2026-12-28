@@ -1,6 +1,6 @@
 // Temporary gallery images. Dates refer to the source file revision.
 const images = import.meta.glob<string>('./references/*.webp', {
-  eager: true, query: '?inline', import: 'default',
+  eager: true, query: '?url', import: 'default',
 })
 
 export const disciplines = ['Identity', 'Editorial', 'Digital', 'Research'] as const

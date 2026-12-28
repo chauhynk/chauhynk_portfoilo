@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { preconnect } from 'react-dom'
 import { App } from './App'
-import { configured, connect, publishedArchive, readSite, type Snapshot } from './backend'
+import { configured, connect, publishedArchive, readSite, url, type Snapshot } from './backend'
 import { Admin } from './Admin'
 
 export function LiveSite() {
@@ -10,13 +11,15 @@ export function LiveSite() {
     if (!configured) return
     const client = connect(false)
     let closed = false
+    let received = false
     function receive(next: Snapshot) {
       if (closed) return
+      received = true
       setFailed(false)
       setSnapshot(current => current && current.revision >= next.revision ? current : next)
     }
     function refresh() {
-      if (document.hidden) return
+      if (received && document.hidden) return
       readSite(client).then(receive).catch(error => {
         // Keep the existing preview available while the owner installs the schema.
         if (error.code === 'PGRST205') receive({ revision: -1, site: null })
@@ -24,6 +27,9 @@ export function LiveSite() {
       })
     }
     refresh()
+    // A stalled first request shouldn't leave visitors on Loading… until the next poll.
+    const retry = window.setTimeout(() => { if (!received) refresh() }, 5000)
+    const timeout = window.setTimeout(() => { if (!received) setFailed(true) }, 15000)
     const channel = client.channel('public-portfolio')
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'portfolio_live' },
         event => receive(event.new as Snapshot))
@@ -34,6 +40,8 @@ export function LiveSite() {
     window.addEventListener('online', refresh)
     return () => {
       closed = true
+      clearTimeout(retry)
+      clearTimeout(timeout)
       clearInterval(timer)
       document.removeEventListener('visibilitychange', refresh)
       window.removeEventListener('online', refresh)
@@ -47,5 +55,9 @@ export function LiveSite() {
 }
 
 export function PortfolioPages() {
+  if (configured) {
+    preconnect(url, { crossOrigin: 'anonymous' })
+    preconnect(url)
+  }
   return /\/admin\/?$/.test(location.pathname) ? <Admin /> : <LiveSite />
 }
