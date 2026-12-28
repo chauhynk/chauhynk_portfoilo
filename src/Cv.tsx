@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useLayoutEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import type { Archive } from './archive'
 import { CvLanguage } from './CvLanguage'
@@ -9,10 +9,15 @@ const Frame = createContext(0)
 const duration = 1100
 const interval = 55
 
-function useEntrance() {
-  const [frame, setFrame] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches ? Infinity : 0)
-  useEffect(() => {
-    if (frame === Infinity) return
+function useScrambleFrame(english: boolean) {
+  const [frame, setFrame] = useState(Infinity)
+  useLayoutEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setFrame(Infinity)
+      return
+    }
+    // Restart before the translated text is painted, keeping focus on the language button.
+    setFrame(0)
     const start = performance.now()
     const timer = window.setInterval(() => {
       const elapsed = performance.now() - start
@@ -20,7 +25,7 @@ function useEntrance() {
       setFrame(elapsed >= duration ? Infinity : Math.floor(elapsed / interval))
     }, interval)
     return () => clearInterval(timer)
-  }, [])
+  }, [english])
   return frame
 }
 
@@ -41,8 +46,8 @@ function Text({ children, delay = 0 }: { children: string, delay?: number }) {
 }
 
 export function Cv({ archive }: { archive: Archive }) {
-  const frame = useEntrance()
   const [english, setEnglish] = useState(false)
+  const frame = useScrambleFrame(english)
   const { cv, about: koreanAbout, en } = cvContent(archive)
   const about = (english && en.about) || koreanAbout
   const education = (english && en.education) || cv.education
