@@ -4,6 +4,20 @@ import { categoryNames } from './categories'
 import { collectionPath, type Collection } from './collections'
 import { prepareProject, ProjectThumbnail } from './ui'
 
+export function IndexHeading({ archive, collection, reset }: {
+  archive: Archive, collection: Collection | 'cv', reset: () => void
+}) {
+  return <h1>
+    <a href="#/" onClick={reset}>{archive.name}</a>
+    <span className="slash">/</span>
+    <a className="index-link" href="#/" aria-current={collection === 'projects' ? 'page' : undefined} onClick={reset}>{archive.title}</a>
+    <span aria-hidden="true" className="index-dot">·</span>
+    <a className="index-link" href="#/works" aria-current={collection === 'works' ? 'page' : undefined} onClick={reset}>Works</a>
+    <span aria-hidden="true" className="index-dot">·</span>
+    <a className="index-link about-link" href="#/cv" aria-current={collection === 'cv' ? 'page' : undefined}>About</a>
+  </h1>
+}
+
 type IndexProps = {
   archive: Archive
   collections: Record<Collection, Item[]>
@@ -49,43 +63,32 @@ export function ProjectIndex({ archive, collections, collection, reset, indexIte
     </a>
   }
 
-  return <div className="project-index">
-    <h1>
-      <a href="#/" onClick={reset}>{archive.name}</a>
-      <span className="slash">/</span>
-      <a className="index-link" href="#/" aria-current={collection === 'projects' ? 'page' : undefined} onClick={reset}>{archive.title}</a>
-      <span aria-hidden="true" className="index-dot">·</span>
-      <a className="index-link" href="#/works" aria-current={collection === 'works' ? 'page' : undefined} onClick={reset}>Works</a>
-      <span aria-hidden="true" className="index-dot">·</span>
-      <a className="index-link about-link" href="#/cv">About</a>
-    </h1>
-    <div className="index-columns">
-      <section className="index-about" aria-label="Portfolio">
-        <h2>Portfolio</h2>
-        {archive.description && <p>{archive.description}</p>}
-        {total('projects', 'Projects')}
-        {total('works', 'Works')}
-      </section>
-      <section aria-label="Discipline">
-        <h2>Discipline</h2>
-        {options('discipline', collection === 'works' ? 'All works' : 'All projects', categories)}
-      </section>
-      <section aria-label="Year">
-        <h2>Year</h2>
-        {options('year', 'All years', years)}
-      </section>
-      <section className="index-view" aria-label="View">
-        <h2>View</h2>
-        <button aria-pressed={!list} onClick={() => setList(false)}>
-          <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path d="M2 2h7v7H2zM11 2h7v7h-7zM2 11h7v7H2zM11 11h7v7h-7z"/></svg>
-          Grid
-        </button>
-        <button aria-pressed={list} onClick={() => setList(true)}>
-          <svg aria-hidden="true" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.8"><path d="M2 5h16M2 10h16M2 15h16"/></svg>
-          Table
-        </button>
-      </section>
-    </div>
+  return <div className="index-columns">
+    <section className="index-about" aria-label="Portfolio">
+      <h2>Portfolio</h2>
+      {archive.description && <p>{archive.description}</p>}
+      {total('projects', 'Projects')}
+      {total('works', 'Works')}
+    </section>
+    <section aria-label="Discipline">
+      <h2>Discipline</h2>
+      {options('discipline', collection === 'works' ? 'All works' : 'All projects', categories)}
+    </section>
+    <section aria-label="Year">
+      <h2>Year</h2>
+      {options('year', 'All years', years)}
+    </section>
+    <section className="index-view" aria-label="View">
+      <h2>View</h2>
+      <button aria-pressed={!list} onClick={() => setList(false)}>
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path d="M2 2h7v7H2zM11 2h7v7h-7zM2 11h7v7H2zM11 11h7v7h-7z"/></svg>
+        Grid
+      </button>
+      <button aria-pressed={list} onClick={() => setList(true)}>
+        <svg aria-hidden="true" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.8"><path d="M2 5h16M2 10h16M2 15h16"/></svg>
+        Table
+      </button>
+    </section>
   </div>
 }
 

@@ -9,7 +9,7 @@ import {
 } from './archive'
 import { prepareProject, BlockArt, Dialog, Menu, ProjectCard, ProjectDate, ReferenceCredit } from './ui'
 import { BlockEditor, ChannelContents, ChannelEditor, ProfileEditor } from './Editors'
-import { ProjectIndex, ProjectTable } from './ProjectIndex'
+import { IndexHeading, ProjectIndex, ProjectTable } from './ProjectIndex'
 import { splitCollections } from './collections'
 import { Cv } from './Cv'
 import { Viewer } from './Viewer'
@@ -98,7 +98,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
     const change = () => {
       const next = route()
       if (next.id !== view.id) {
-        if (!next.id || next.id === 'works') resetIndex()
+        if (!next.id || next.id === 'works' || next.id === 'cv') resetIndex()
         setFilter('All')
         window.scrollTo(0, 0)
       }
@@ -196,8 +196,6 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
       setError('Choose a valid exported portfolio file (.json).')
     }
   }
-  if (showCv) return <Cv archive={archive}/>
-
   const newBlock = () => setEditor({ type: 'block' })
   const newChannel = () => setEditor({ type: 'channel' })
   const connect = () => setEditor({ type: 'connections' })
@@ -216,7 +214,14 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
         <img src={logo} width="44" height="44" alt="" />
       </button>
       <input type="search" className="project-search" placeholder={searchLabel} aria-label={searchLabel}
-        value={query} onChange={e => setQuery(e.target.value)}
+        value={query} onChange={e => {
+          if (showCv) {
+            history.pushState(null, '', path())
+            setView(route())
+            window.scrollTo(0, 0)
+          }
+          setQuery(e.target.value)
+        }}
         onKeyDown={e => { if (e.key === 'Escape' && !e.nativeEvent.isComposing) setQuery('') }} />
       {owner?.header}
       {!readOnly && <>
@@ -247,8 +252,12 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
       </>}
     </header>
     <main className={current ? 'channel-page' : 'index-page'}>
-      {!current ? <ProjectIndex archive={archive} collections={collections} collection={collection} indexItems={scoped} reset={resetIndex}
-        selection={selection} select={select} list={list} setList={setList} /> : <>
+      {!current ? <div className="project-index">
+        <IndexHeading archive={archive} collection={showCv ? 'cv' : collection} reset={resetIndex}/>
+        {showCv ? <Cv archive={archive}/> :
+          <ProjectIndex archive={archive} collections={collections} collection={collection} indexItems={scoped} reset={resetIndex}
+            selection={selection} select={select} list={list} setList={setList} />}
+      </div> : <>
         <div className="intro">
           <div className="heading">
             <h1>
@@ -286,7 +295,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
           </div>
         </div>
       </>}
-      {!current && list ? <ProjectTable collection={collection} items={visible} open={open} sort={sort} actions={owner?.actions}/> :
+      {showCv ? null : !current && list ? <ProjectTable collection={collection} items={visible} open={open} sort={sort} actions={owner?.actions}/> :
       <section className={list ? 'collection list' : 'collection grid'} aria-label="Portfolio items">
         {visible.map(item => {
           const contents = list && isChannel(item) ? items.filter(entry => contains(entry, item)) : []
@@ -312,7 +321,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
           </div> : tile
         })}
       </section>}
-      {!visible.length && <div className="empty">
+      {!showCv && !visible.length && <div className="empty">
         <h2>{emptyFilter ? 'No matching items' : works ? 'No works yet' : 'Nothing here yet'}</h2>
         {emptyFilter ? <button className="secondary" onClick={() => { setQuery(''); setFilter('All'); if (!current) select({}) }}>Clear filters</button> :
           !readOnly && <button className="secondary" onClick={newBlock}><Plus size={16}/>Add a block</button>}

@@ -1,5 +1,4 @@
 import { createContext, useContext, useLayoutEffect, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
 import type { Archive } from './archive'
 import { CvLanguage } from './CvLanguage'
 import { cvContent, sections } from './cvData'
@@ -54,12 +53,7 @@ export function Cv({ archive }: { archive: Archive }) {
   const location = (english && en.location) || cv.location
   const { email, instagram } = cv
   return <Frame.Provider value={frame}>
-    <main className="cv" lang={english ? 'en' : 'ko'} aria-label={english ? archive.name + ' CV' : '윤찬혁 이력서'}>
-      <div className="cv-top">
-        <h1><a href="#/"><span lang="ko"><Text>윤찬혁</Text></span> <span lang="en"><Text>{archive.name}</Text></span></a></h1>
-        <CvLanguage english={english} select={setEnglish}/>
-        <a href="#/"><ArrowLeft size="1em" aria-hidden="true"/>{english ? 'Projects' : '프로젝트'}</a>
-      </div>
+    <section className="cv" lang={english ? 'en' : 'ko'} aria-label={english ? archive.name + ' CV' : '윤찬혁 이력서'}>
       <div className="cv-records">
         {sections.map(({key, prefix, labels: kr, en: translated}, section) => {
           const labels = english ? translated : kr
@@ -77,6 +71,7 @@ export function Cv({ archive }: { archive: Archive }) {
         })}
       </div>
       <aside>
+        <CvLanguage english={english} select={setEnglish}/>
         {about && <section><h2><Text>{english ? 'About' : '소개'}</Text></h2>
           {about.split(/\n\s*\n/).map((p, i) => <p key={i}><Text delay={Math.min(i + 1, 4)}>{p}</Text></p>)}
         </section>}
@@ -84,6 +79,7 @@ export function Cv({ archive }: { archive: Archive }) {
           <p><Text delay={5}>{education}</Text></p>
         </section>}
         {(location || email || instagram) && <section><h2><Text delay={6}>{english ? 'Contact' : '연락처'}</Text></h2>
+          <strong><Text delay={7}>{english ? archive.name : '윤찬혁'}</Text></strong>
           {location && <p><Text delay={7}>{location}</Text></p>}
           {email && <a href={'mailto:' + email}><Text delay={8}>{email}</Text></a>}
           {instagram && <a href={'https://www.instagram.com/' + encodeURIComponent(instagram) + '/'} target="_blank" rel="noreferrer">
@@ -91,6 +87,6 @@ export function Cv({ archive }: { archive: Archive }) {
           </a>}
         </section>}
       </aside>
-    </main>
+    </section>
   </Frame.Provider>
 }

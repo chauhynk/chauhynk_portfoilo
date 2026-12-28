@@ -28,12 +28,12 @@
 .project-index h1 a:hover { text-decoration: underline; text-underline-offset: .15em; }
 .project-index .slash, .project-index .index-dot, .project-index h1 .index-link { color: #999; }
 .project-index h1 .index-link:is([aria-current], :hover, :focus-visible) { color: #333; }
-.index-columns, .index-page .grid {
+.index-columns, .index-page .grid, .index-page .cv {
   display: grid;
   grid-template-columns: repeat(var(--index-cols), minmax(0, 1fr));
   gap: var(--index-gap);
 }
-.index-columns h2 {
+.index-columns h2, .cv aside h2 {
   font: inherit;
   color: var(--index-muted);
   padding-bottom: .28em;
@@ -106,7 +106,7 @@
   .project-index { padding: 24px 0 28px; }
   .project-index h1 { font-size: clamp(14px, 4.4vw, 30px); column-gap: .28em; margin-bottom: 1em; }
   .index-columns { row-gap: 1.35em; }
-  .index-columns h2 { margin-bottom: .4em; }
+  .index-columns h2, .cv aside h2 { margin-bottom: .4em; }
   .index-columns :is(button, a) { min-height: 34px; }
   .index-about { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--index-gap); }
   .index-about h2, .index-about p { grid-column: 1 / -1; }
