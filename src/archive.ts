@@ -1,4 +1,5 @@
 import { validCvDetails, type CvDetails } from './cvData'
+import type { Collection } from './collections'
 import type { VideoLink } from './projectLinks'
 import { references } from './references'
 
@@ -24,6 +25,7 @@ export interface Block {
   gallery?: (string | VideoLink)[]
   embeddedVideo?: VideoLink
   projectId?: string
+  collection?: Collection
   discipline?: string
   projectDate?: string
   description: string
@@ -48,7 +50,7 @@ export const contains = (item: Item, channel: Channel) => item.channels.includes
 export const isEmptySlot = (item: Item) =>
   isBlock(item) && item.type === 'placeholder' && !item.title && !item.projectDate
 
-export type Selection = { discipline?: string, year?: string, kind?: Item['kind'] }
+export type Selection = { discipline?: string, year?: string }
 export const indexField = {
   discipline: (item: Item) => item.discipline ?? 'Uncategorized',
   year: (item: Item) => item.projectDate?.slice(0, 4) ?? 'Undated',
@@ -66,10 +68,8 @@ export function searchItems(items: Item[], query: string) {
 }
 
 export function matchesIndex(item: Item, selection: Selection) {
-  if (isEmptySlot(item)) return !selection.kind && !selection.discipline && !selection.year
-  const kind = isBlock(item) && item.gallery ? 'channel' : item.kind
-  return (!selection.kind || kind === selection.kind)
-    && (!selection.discipline || indexField.discipline(item) === selection.discipline)
+  if (isEmptySlot(item)) return !selection.discipline && !selection.year
+  return (!selection.discipline || indexField.discipline(item) === selection.discipline)
     && (!selection.year || indexField.year(item) === selection.year)
 }
 

@@ -33,14 +33,15 @@
   font-weight: 700;
   word-spacing: .08em;
 }
-.cv h1 > :last-child { grid-column: 2 / -1; }
+.cv h1 > a { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; width: auto; }
+.cv h1 > a > :last-child { grid-column: 2 / -1; }
 .cv-language { display: flex; align-items: center; width: fit-content; color: #888; }
 .cv-language button { position: relative; }
 .cv-language button::after { content: ''; position: absolute; inset: -.5em -.1em; }
 .cv-language button[aria-pressed="true"] { color: #000; }
 .cv-language span { padding-inline: .14em; }
 .cv a { display: block; width: fit-content; max-width: 100%; text-decoration: none; }
-.cv-top a { justify-self: end; margin-right: var(--cv-end); max-width: none; display: flex; align-items: center; gap: .35em; white-space: nowrap; }
+.cv-top > a { justify-self: end; margin-right: var(--cv-end); max-width: none; display: flex; align-items: center; gap: .35em; white-space: nowrap; }
 .cv a:hover { text-decoration: underline; text-underline-offset: .16em; }
 .cv aside { grid-column: 2; grid-row: 1 / span 2; line-height: 1.5; }
 .cv aside section + section { margin-top: 2.65em; }
@@ -81,7 +82,7 @@
   .cv { --cv-ref: 3.25em; gap: 2.6em; }
   .cv-top { grid-template-columns: var(--cv-ref) 1fr auto auto; }
   .cv h1 { grid-column: 1 / 3; }
-  .cv-top a { margin-left: 1.3em; }
+  .cv-top > a { margin-left: 1.3em; }
   .cv aside { display: flex; flex-direction: column; gap: 2em; }
   .cv table + table { margin-top: 2.6em; }
   .cv :is(table, thead, tbody) { display: block; }
@@ -100,6 +101,6 @@
   .cv-language { grid-column: 2; }
 }
 @media print {
-  .cv-top a, .cv-language, .cv-glyph > span { display: none; }
+  .cv-top > a, .cv-language, .cv-glyph > span { display: none; }
   .cv-glyph { color: inherit; }
 }

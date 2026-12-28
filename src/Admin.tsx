@@ -6,6 +6,7 @@ import { bucket, configured, connect, imageUrl, publish, publishedArchive, readS
 import { imageTypes, isBlock, label, type Item } from './archive'
 import { checkVideo, isVideo, videoTypes } from './media'
 import { parseLinks, videoLink } from './projectLinks'
+import { collectionPath, moveProject, type Collection } from './collections'
 import { App } from './App'
 import { disciplines } from './references'
 import { Dialog, Menu } from './ui'
@@ -145,9 +146,11 @@ function Order({ index, length, move }: {index: number, length: number, move: (d
 }
 
 type Draft = Omit<Project, 'cover' | 'images'> & { cover: MediaFile, images: MediaFile[] }
-function ProjectForm({ project, categories, save }: {
+function ProjectForm({ project, categories, collection, setCollection, save }: {
+  collection: Collection, setCollection: (value: Collection) => void
   project?: Project, categories: string[], save: (draft: Draft) => void
 }) {
+  const work = collection === 'works'
   const [category, setCategory] = useState(project?.discipline ?? categories[0])
   const [cover, setCover] = useState<MediaFile | undefined>(project?.cover)
   const [media, setMedia] = useState<MediaFile[]>(project?.images ?? [])
@@ -206,15 +209,22 @@ function ProjectForm({ project, categories, save }: {
     const name = category || field('newCategory').replace(/\s+/g, ' ').normalize()
     if (!name) return setError('카테고리 이름을 입력하세요.')
     const discipline = categories.find(value => value.toLowerCase() === name.toLowerCase()) ?? name
-    if (!field('title') || !field('description')) return setError('제목과 설명을 입력하세요.')
+    if (!field('title')) return setError('제목을 입력하세요.')
+    if (!work && !field('description')) return setError('설명을 입력하세요.')
     let links: string[]
     try { links = parseLinks(String(data.get('links') ?? '')) }
     catch (err) { return setError((err as Error).message) }
     setError('')
-    save({id: project?.id ?? crypto.randomUUID(), title: field('title'), description: field('description'),
+    save({collection, id: project?.id ?? crypto.randomUUID(), title: field('title'), description: field('description'),
       projectDate: field('date'), discipline, credits: field('credits'), links, cover, images: ordered})
   }
   return <form onSubmit={submit}>
+    <label>Collection
+      <select name="collection" value={collection} onChange={e => setCollection(e.target.value === 'works' ? 'works' : 'projects')}>
+        <option value="projects">Projects</option>
+        <option value="works">Works</option>
+      </select>
+    </label>
     <label>Title<input name="title" defaultValue={project?.title} required maxLength={160}/></label>
     <div className="project-fields">
       <label>Category
@@ -228,15 +238,15 @@ function ProjectForm({ project, categories, save }: {
     {!category && <label>New category
       <input name="newCategory" autoFocus required pattern=".*\S.*" maxLength={60} placeholder="Category name"/>
     </label>}
-    <label>Thumbnail
+    <label>{work ? 'Artwork / Thumbnail' : 'Thumbnail'}
       <span className="upload-area">{cover && <MediaPreview file={cover}/>} {cover ? 'Replace image' : '+ Choose image'}
         <input aria-label="Thumbnail" type="file" accept={imageTypes.join(',')} disabled={reading}
           onChange={e => { void add(Array.from(e.target.files ?? []), false); e.target.value = '' }}/>
       </span>
     </label>
-    <label>Project media
+    <label>{work ? 'Work media (optional)' : 'Project media'}
       <span className="upload-area">+ Add images, GIFs or videos
-        <input aria-label="Project media" type="file" multiple accept={[...imageTypes, ...videoTypes].join(',')} disabled={reading}
+        <input aria-label={work ? 'Work media' : 'Project media'} type="file" multiple accept={[...imageTypes, ...videoTypes].join(',')} disabled={reading}
           onChange={e => { void add(Array.from(e.target.files ?? []), true); e.target.value = '' }}/>
       </span>
     </label>
@@ -263,12 +273,12 @@ function ProjectForm({ project, categories, save }: {
         <button type="button" className="icon" aria-label={link || isVideo(file) ? 'Remove video' : 'Remove image'} onClick={()=>setMedia(media.filter((_,j)=>i!==j))}><X size={16}/></button>
       </div>
     })}</div>}
-    <label>Description<textarea name="description" defaultValue={project?.description} rows={4} required /></label>
+    <label>{work ? 'Description (optional)' : 'Description'}<textarea name="description" defaultValue={project?.description} rows={4} required={!work} /></label>
     <label>Credits<textarea name="credits" defaultValue={project?.credits} placeholder="One name and role per line" rows={2}/></label>
     <label>Links<textarea name="links" defaultValue={project?.links?.join('\n')} rows={2}
       placeholder="YouTube, Vimeo or website · One URL per line" inputMode="url" autoCapitalize="none" spellCheck={false}/></label>
     {error && <p role="alert">{error}</p>}
-    <button className="publish" disabled={reading}>{reading ? 'Reading images…' : 'Publish project'}</button>
+    <button className="publish" disabled={reading}>{reading ? 'Reading images…' : work ? 'Publish work' : 'Publish project'}</button>
   </form>
 }
 
@@ -277,6 +287,7 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
   const [dialog, setDialog] = useState<'new' | 'profile' | 'delete' | 'edit' | 'reference'>()
   const [reference, setReference] = useState<Item>()
   const [reset, setReset] = useState(0)
+  const [collection, setCollection] = useState<Collection>('projects')
   const [selected, setSelected] = useState<Project>()
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
@@ -295,6 +306,7 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
     if (busy) return
     setDialog(type)
     setSelected(project)
+    setCollection(project ? project.collection ?? 'projects' : location.hash === '#/works' ? 'works' : 'projects')
     setError('')
     setStatus('')
   }
@@ -333,8 +345,9 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
       publishing = true
       setBusy('Publishing…')
       const saved = await publish(db, state, next)
-      if (dialog === 'new' || (preview && !next.hiddenReferences)) {
-        history.replaceState(null, '', '#/')
+      const moved = draft && selected && draft.collection !== (selected.collection ?? 'projects')
+      if (dialog === 'new' || moved || (preview && !next.hiddenReferences)) {
+        history.replaceState(null, '', collectionPath(draft?.collection ?? 'projects'))
         setReset(value => value + 1)
         window.scrollTo(0, 0)
       }
@@ -356,8 +369,13 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
   }
   function actions(item: Item, detail = false) {
     const id = isBlock(item) && item.projectId ? item.projectId : item.id
-    const index = site.projects.findIndex(p => p.id === id)
-    const project = site.projects[index]
+    const project = site.projects.find(p => p.id === id)
+    const work = project?.collection === 'works'
+    const peers = site.projects.filter(p => (p.collection === 'works') === work)
+    function move(delta: -1 | 1) {
+      const projects = project && moveProject(site.projects, project, delta)
+      if (projects) void commit({ ...site, projects })
+    }
     if (!project && !preview) return null
     const remove = () => {
       if (project) open('delete', project)
@@ -365,14 +383,14 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
     }
     const buttons = <>
       {project && <button className={detail ? 'secondary' : ''} disabled={!!busy} onClick={() => open('edit',project)}>
-        <Pencil size={15}/>Edit project
+        <Pencil size={15}/>{work ? 'Edit work' : 'Edit project'}
       </button>}
-      {!detail && project && site.projects.length > 1 && <>
-        <button disabled={!!busy || index === 0} onClick={() => commit({...site, projects:reorder(site.projects,index,-1)})}><ArrowUp/>Move up</button>
-        <button disabled={!!busy || index === site.projects.length - 1} onClick={() => commit({...site, projects:reorder(site.projects,index,1)})}><ArrowDown/>Move down</button>
+      {!detail && project && peers.length > 1 && <>
+        <button disabled={!!busy || project === peers[0]} onClick={() => move(-1)}><ArrowUp/>Move up</button>
+        <button disabled={!!busy || project === peers.at(-1)} onClick={() => move(1)}><ArrowDown/>Move down</button>
       </>}
       <button className={detail ? 'secondary danger' : 'danger'} disabled={!!busy} onClick={remove}>
-        <Trash2 size={15}/>{project ? 'Delete project' : 'Remove reference'}
+        <Trash2 size={15}/>{project ? work ? 'Delete work' : 'Delete project' : 'Remove reference'}
       </button>
     </>
     return detail ? <div className="edit-actions">{buttons}</div> :
@@ -387,8 +405,9 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
     </Menu>
     <button className="trigger new-project" aria-label="New" aria-haspopup="dialog" disabled={!!busy} onClick={() => open('new')}><Plus size={17}/><span>New</span></button>
   </>
-  const title = dialog === 'profile' ? 'About & CV' : dialog === 'delete' ? 'Delete project?' :
-    dialog === 'reference' ? 'Remove reference?' : dialog === 'edit' ? 'Edit project' : 'New project'
+  const noun = collection === 'works' ? 'work' : 'project'
+  const title = dialog === 'profile' ? 'About & CV' : dialog === 'delete' ? 'Delete ' + noun + '?' :
+    dialog === 'reference' ? 'Remove reference?' : (dialog === 'edit' ? 'Edit ' : 'New ') + noun
   return <>
     <App key={reset} readOnly initial={archive} owner={{header, actions}}/>
     <div className="admin">
@@ -414,12 +433,12 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
                 hiddenReferences: [...(state.site?.hiddenReferences ?? []), reference.id]})}>Remove</button>
             </div>
           </> : dialog === 'delete' ? <>
-            <p>‘{selected?.title}’ 프로젝트와 업로드한 파일을 삭제합니다. 이 작업은 되돌릴 수 없습니다.</p>
+            <p>‘{selected?.title}’ 작업과 업로드한 파일을 삭제합니다. 이 작업은 되돌릴 수 없습니다.</p>
             <div className="actions">
               <button className="secondary" onClick={()=>open(undefined)}>Cancel</button>
               <button className="publish" onClick={()=>commit({...site,projects:site.projects.filter(p=>p.id!==selected?.id)})}>Delete</button>
             </div>
-          </> : <ProjectForm project={selected} categories={categories} save={draft=>commit(site,draft)}/>}
+          </> : <ProjectForm collection={collection} setCollection={setCollection} project={selected} categories={categories} save={draft=>commit(site,draft)}/>}
         </fieldset>
         {busy && <p role="status">{busy}</p>}
         {error && <p role="alert">{error}</p>}

@@ -10,6 +10,7 @@ import {
 import { BlockArt, Dialog, Menu, ProjectCard, ProjectDate, ReferenceCredit } from './ui'
 import { BlockEditor, ChannelContents, ChannelEditor, ProfileEditor } from './Editors'
 import { ProjectIndex, ProjectTable } from './ProjectIndex'
+import { splitCollections } from './collections'
 import { Cv } from './Cv'
 import { Viewer } from './Viewer'
 import logo from './y-logo.png'
@@ -56,24 +57,32 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
   const current = channels.find(c => c.id === view.id)
   const showCv = view.id === 'cv' && !view.block
   const active = blocks.find(b => b.id === view.block)
-  const hasGalleries = blocks.some(block => block.gallery)
-  const matches = searchItems(items, query)
-  const indexItems = hasGalleries && !selection.kind ? matches.filter(i => isBlock(i) && i.gallery) : matches
-  const scoped = current ? matches.filter(item => contains(item, current)) : matches
+  const works = view.id === 'works'
+  const collection = works ? 'works' : 'projects'
+  const collections = splitCollections(items)
+  const scoped = searchItems(current ? items.filter(item => contains(item, current)) : collections[collection], query)
+  const searchLabel = works ? 'Search works' : 'Search projects'
   const groups = { All: scoped, Channels: scoped.filter(isChannel), Blocks: scoped.filter(isBlock) }
-  const visible = current ? [...groups[filter]] : indexItems.filter(i => matchesIndex(i, selection))
+  const visible = current ? [...groups[filter]] : scoped.filter(i => matchesIndex(i, selection))
   if (order === 'Oldest first') visible.reverse()
   if (order === 'Name A–Z') visible.sort((a, b) => label(a).localeCompare(label(b)))
   const sequence = visible.filter(isBlock)
   const blanks = archive.items.filter(isEmptySlot).length
 
   useEffect(() => {
-    document.title = name + ' / ' + (showCv ? 'CV' : current?.title ?? title)
-  }, [name, title, current, showCv])
+    document.title = name + ' / ' + (showCv ? 'CV' : works ? 'Works' : current?.title ?? title)
+  }, [name, title, current, showCv, works])
+  function resetIndex() {
+    setQuery('')
+    select({})
+    setList(false)
+    setOrder(orders[0])
+  }
   useEffect(() => {
     const change = () => {
       const next = route()
       if (next.id !== view.id) {
+        if (!next.id || next.id === 'works') resetIndex()
         setFilter('All')
         window.scrollTo(0, 0)
       }
@@ -88,10 +97,10 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
   // A live update can remove the project currently open in the viewer.
   useEffect(() => {
     if (readOnly && view.block && !active) {
-      history.replaceState(history.state, '', path(current?.id))
-      setView({ id: current?.id, block: undefined })
+      history.replaceState(history.state, '', path(view.id))
+      setView({ id: view.id, block: undefined })
     }
-  }, [readOnly, view.block, active, current?.id])
+  }, [readOnly, view.block, active, view.id])
 
   function go(c?: Channel) {
     setFilter('All')
@@ -102,8 +111,8 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
   }
   function show(block?: Block) {
     // Close immediately even in previews that ignore history.back().
-    setView({ id: current?.id, block: block?.id })
-    const target = path(current?.id, block?.id)
+    setView({ id: view.id, block: block?.id })
+    const target = path(view.id, block?.id)
     // Reuse the viewer entry when switching works or reopening from the same list.
     if (block && !active && !history.state?.viewer) {
       history.pushState({ viewer: true }, '', target)
@@ -180,17 +189,17 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
   const close = () => setEditor(undefined)
   const activeSource = active && originals.get(active.id)
   const channelSource = current && originals.get(current.id)
-  const emptyFilter = query.trim() || filter !== 'All' || (!current && (selection.year || selection.discipline || selection.kind))
+  const emptyFilter = query.trim() || filter !== 'All' || (!current && (selection.year || selection.discipline))
   const sort = <Menu name="Sort" className="sort" trigger={<><span>{order}</span><ChevronDown size={15}/><ArrowUpDown size={17}/></>}>
     {orders.map(o => <button key={o} onClick={() => setOrder(o)}>{o}{order === o && <Check/>}</button>)}
   </Menu>
 
   return <>
     <header className="portfolio-header">
-      <button className="home-logo" aria-label="All projects" onClick={() => { select({}); go() }}>
+      <button className="home-logo" aria-label="All projects" onClick={() => { resetIndex(); go() }}>
         <img src={logo} width="44" height="44" alt="" />
       </button>
-      <input type="search" className="project-search" placeholder="Search projects" aria-label="Search projects"
+      <input type="search" className="project-search" placeholder={searchLabel} aria-label={searchLabel}
         value={query} onChange={e => setQuery(e.target.value)}
         onKeyDown={e => { if (e.key === 'Escape' && !e.nativeEvent.isComposing) setQuery('') }} />
       {owner?.header}
@@ -222,7 +231,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
       </>}
     </header>
     <main className={current ? 'channel-page' : 'index-page'}>
-      {!current ? <ProjectIndex archive={archive} items={items} matches={matches} indexItems={indexItems}
+      {!current ? <ProjectIndex archive={archive} collections={collections} collection={collection} indexItems={scoped} reset={resetIndex}
         selection={selection} select={select} list={list} setList={setList} /> : <>
         <div className="intro">
           <div className="heading">
@@ -261,7 +270,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
           </div>
         </div>
       </>}
-      {!current && list ? <ProjectTable items={visible} open={open} sort={sort} actions={owner?.actions}/> :
+      {!current && list ? <ProjectTable collection={collection} items={visible} open={open} sort={sort} actions={owner?.actions}/> :
       <section className={list ? 'collection list' : 'collection grid'} aria-label="Portfolio items">
         {visible.map(item => {
           const contents = list && isChannel(item) ? items.filter(entry => contains(entry, item)) : []
@@ -287,7 +296,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
         })}
       </section>}
       {!visible.length && <div className="empty">
-        <h2>{emptyFilter ? 'No matching items' : 'Nothing here yet'}</h2>
+        <h2>{emptyFilter ? 'No matching items' : works ? 'No works yet' : 'Nothing here yet'}</h2>
         {emptyFilter ? <button className="secondary" onClick={() => { setQuery(''); setFilter('All'); if (!current) select({}) }}>Clear filters</button> :
           !readOnly && <button className="secondary" onClick={newBlock}><Plus size={16}/>Add a block</button>}
       </div>}

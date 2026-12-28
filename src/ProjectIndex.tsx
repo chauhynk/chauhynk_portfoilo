@@ -1,11 +1,13 @@
 import { useEffect, type ReactNode } from 'react'
 import { indexField, matchesIndex, type Selection, isEmptySlot, label, type Archive, type Item } from './archive'
+import { collectionPath, type Collection } from './collections'
 import { ProjectThumbnail } from './ui'
 
 type IndexProps = {
   archive: Archive
-  items: Item[]
-  matches: Item[]
+  collections: Record<Collection, Item[]>
+  collection: Collection
+  reset: () => void
   indexItems: Item[]
   selection: Selection
   select: (next: Selection) => void
@@ -13,9 +15,9 @@ type IndexProps = {
   setList: (list: boolean) => void
 }
 
-export function ProjectIndex({ archive, items, matches, indexItems, selection, select, list, setList }: IndexProps) {
+export function ProjectIndex({ archive, collections, collection, reset, indexItems, selection, select, list, setList }: IndexProps) {
   // Counts reflect the other filters, so each option shows how many items it would reveal.
-  const projects = items.filter(i => !isEmptySlot(i))
+  const projects = collections[collection].filter(i => !isEmptySlot(i))
   const results = indexItems.filter(i => !isEmptySlot(i))
   const categories = [...new Set(projects.map(indexField.discipline))]
   // The last project in the selected category may be moved or deleted in another tab.
@@ -39,32 +41,33 @@ export function ProjectIndex({ archive, items, matches, indexItems, selection, s
     })
   }
 
-  function total(kind: Item['kind'], title: string) {
-    const active = kind === selection.kind
-    const count = matches.filter(i => matchesIndex(i, { ...selection, kind })).length
-    return <button aria-pressed={active} onClick={() => select({ ...selection, kind: active ? undefined : kind })}>
+  function total(key: Collection, title: string) {
+    const count = collections[key].filter(item => !isEmptySlot(item)).length
+    return <a href={collectionPath(key)} aria-current={key === collection ? 'page' : undefined} onClick={reset}>
       {title}<span>{count}</span>
-    </button>
+    </a>
   }
 
   return <div className="project-index">
     <h1>
-      <a href="#/cv">{archive.name}</a>
+      <a href="#/" onClick={reset}>{archive.name}</a>
       <span className="slash">/</span>
-      <strong>{archive.title}</strong>
+      <a className="index-link" href="#/" aria-current={collection === 'projects' ? 'page' : undefined} onClick={reset}>{archive.title}</a>
       <span aria-hidden="true" className="index-dot">·</span>
-      <a className="about-link" href="#/cv">About</a>
+      <a className="index-link" href="#/works" aria-current={collection === 'works' ? 'page' : undefined} onClick={reset}>Works</a>
+      <span aria-hidden="true" className="index-dot">·</span>
+      <a className="index-link about-link" href="#/cv">About</a>
     </h1>
     <div className="index-columns">
       <section className="index-about" aria-label="Portfolio">
         <h2>Portfolio</h2>
         {archive.description && <p>{archive.description}</p>}
-        {total('channel', 'Projects')}
-        {total('block', 'Works')}
+        {total('projects', 'Projects')}
+        {total('works', 'Works')}
       </section>
       <section aria-label="Discipline">
         <h2>Discipline</h2>
-        {options('discipline', selection.kind === 'block' ? 'All works' : 'All projects', categories)}
+        {options('discipline', collection === 'works' ? 'All works' : 'All projects', categories)}
       </section>
       <section aria-label="Year">
         <h2>Year</h2>
@@ -85,11 +88,12 @@ export function ProjectIndex({ archive, items, matches, indexItems, selection, s
   </div>
 }
 
-export function ProjectTable({ items, open, sort, actions }: {
+export function ProjectTable({ items, open, sort, actions, collection }: {
+  collection: Collection
   items: Item[], open: (item: Item) => void, sort: ReactNode, actions?: (item: Item) => ReactNode
 }) {
   return <table className="project-table" aria-label="Portfolio items">
-    <thead><tr><th><div>Project{sort}</div></th><th>Discipline</th><th>Year</th></tr></thead>
+    <thead><tr><th><div>{collection === 'works' ? 'Work' : 'Project'}{sort}</div></th><th>Discipline</th><th>Year</th></tr></thead>
     <tbody>{items.map(item => <tr key={item.id}>
       <td><button onClick={() => open(item)}>
         <span className="thumb"><ProjectThumbnail item={item} /></span>

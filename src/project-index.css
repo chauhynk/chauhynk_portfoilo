@@ -26,8 +26,8 @@
   overflow-wrap: anywhere;
 }
 .project-index h1 a:hover { text-decoration: underline; text-underline-offset: .15em; }
-.project-index .slash, .project-index .index-dot, .project-index h1 .about-link { color: #999; }
-.project-index h1 .about-link:is(:hover, :focus-visible) { color: #333; }
+.project-index .slash, .project-index .index-dot, .project-index h1 .index-link { color: #999; }
+.project-index h1 .index-link:is([aria-current], :hover, :focus-visible) { color: #333; }
 .index-columns, .index-page .grid {
   display: grid;
   grid-template-columns: repeat(var(--index-cols), minmax(0, 1fr));
@@ -40,7 +40,7 @@
   border-bottom: 1px solid var(--line);
   margin-bottom: .72em;
 }
-.index-columns button {
+.index-columns :is(button, a) {
   display: flex;
   align-items: center;
   width: 100%;
@@ -50,7 +50,7 @@
   color: var(--index-muted);
   gap: .55em;
 }
-.index-columns button span {
+.index-columns :is(button, a) span {
   flex: none;
   margin-left: auto;
   font-weight: 400;
@@ -58,8 +58,8 @@
   font-variant-numeric: tabular-nums;
   padding-right: .1em;
 }
-.index-columns button[aria-pressed=true] { font-weight: 700; color: #242424; }
-.index-columns button:hover, .index-columns button:focus-visible { color: #000; }
+.index-columns :is(button[aria-pressed=true], a[aria-current]) { font-weight: 700; color: #242424; }
+.index-columns :is(button, a):is(:hover, :focus-visible) { color: #000; }
 .index-about p {
   max-width: 21em;
   line-height: 1.35;
@@ -67,8 +67,8 @@
   overflow-wrap: anywhere;
   margin: .75em 0 .7em;
 }
-.index-about button { border-bottom: 1px solid #ededed; min-height: 1.92em; }
-.index-about button span { color: #333; }
+.index-about a { text-decoration: none; border-bottom: 1px solid #ededed; min-height: 1.92em; }
+.index-about a span { color: #333; }
 .index-view svg { width: 1.1em; height: 1.1em; }
 .index-page .grid { padding-top: 0; }
 .project-table {
@@ -104,10 +104,10 @@
 @media (max-width: 760px) {
   .index-page { --space: 16px; --index-cols: 2; --index-gap: calc(var(--index-size) * 1.5); }
   .project-index { padding: 24px 0 28px; }
-  .project-index h1 { font-size: clamp(16px, 5.55vw, 30px); column-gap: .32em; margin-bottom: 1em; }
+  .project-index h1 { font-size: clamp(14px, 4.4vw, 30px); column-gap: .28em; margin-bottom: 1em; }
   .index-columns { row-gap: 1.35em; }
   .index-columns h2 { margin-bottom: .4em; }
-  .index-columns button { min-height: 34px; }
+  .index-columns :is(button, a) { min-height: 34px; }
   .index-about { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--index-gap); }
   .index-about h2, .index-about p { grid-column: 1 / -1; }
   .index-about p { max-width: 38em; margin: .3em 0 .55em; }

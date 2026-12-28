@@ -56,7 +56,7 @@ export function Cv({ archive }: { archive: Archive }) {
   return <Frame.Provider value={frame}>
     <main className="cv" lang={english ? 'en' : 'ko'} aria-label={english ? archive.name + ' CV' : '윤찬혁 이력서'}>
       <div className="cv-top">
-        <h1><span lang="ko"><Text>윤찬혁</Text></span> <span lang="en"><Text>{archive.name}</Text></span></h1>
+        <h1><a href="#/"><span lang="ko"><Text>윤찬혁</Text></span> <span lang="en"><Text>{archive.name}</Text></span></a></h1>
         <CvLanguage english={english} select={setEnglish}/>
         <a href="#/"><ArrowLeft size="1em" aria-hidden="true"/>{english ? 'Projects' : '프로젝트'}</a>
       </div>
