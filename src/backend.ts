@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Category } from './categories'
+import type { PdfPreviews } from './pdfPreview'
 import type { ProjectText } from './projectText'
 import type { Collection } from './collections'
 import { videoLink } from './projectLinks'
@@ -30,6 +31,7 @@ export type Project = {
   credits: string
   links?: string[]
   cover: string
+  pdfPreviews?: PdfPreviews
   images: string[] // Ordered storage paths and YouTube/Vimeo URLs
 }
 export type Site = Pick<Archive, 'name' | 'title' | 'description' | 'cv' | 'cvDetails'> & {
@@ -57,9 +59,11 @@ export function publishedArchive(site: Site | null): Archive {
     return demo
   }
   const { projects, ...profile } = site
-  const items = projects.flatMap(({ cover, images, ...meta }) => {
+  const items = projects.flatMap(({ cover, images, pdfPreviews, ...meta }) => {
+    const previews = Object.fromEntries(Object.entries(pdfPreviews ?? {}).map(([path, preview]) =>
+      [imageUrl(path), { ...preview, image: imageUrl(preview.image) }]))
     const gallery = (images.length ? images : [cover]).map(path => videoLink(path) ?? imageUrl(path))
-    const project: Block = { ...meta, kind: 'block', type: 'image', channels: [], content: imageUrl(cover), gallery }
+    const project: Block = { ...meta, pdfPreviews: previews, kind: 'block', type: 'image', channels: [], content: imageUrl(cover), gallery }
     return [project, ...gallery.map((entry, i) => ({
       ...project, id: meta.id + '_' + i, projectId: meta.id, gallery: undefined,
       content: typeof entry === 'string' ? entry : entry.poster ?? project.content,

@@ -16,6 +16,8 @@
 
 기존 저장소에서 PDF를 올리려면 Supabase SQL Editor에서 [PDF 형식 추가](supabase/enable-pdf.sql)를 한 번 실행합니다. 암호가 없는 PDF를 Project media 또는 Work media에 추가하면 각 페이지가 가로폭에 맞춰 이어집니다. PDF 원본도 공개되므로 비공개 정보가 포함되지 않았는지 확인하세요.
 
+PDF 게시 시 첫 페이지의 미리보기를 별도로 저장합니다. 이전에 올린 PDF는 관리자 메뉴의 **Optimize PDFs**를 한 번 누르면 누락된 미리보기만 생성됩니다. 작업 중에는 탭을 열어 두세요. 원본이 준비되면 화면에 보이는 부분부터 미리보기를 대체합니다.
+
 기존 이미지 전용 저장소에서 MP4·WebM을 직접 올리려면 Supabase SQL Editor에서 [영상 형식 추가](supabase/enable-video.sql)를 한 번 실행합니다. GIF와 외부 링크에는 이 설정이 필요하지 않습니다.
 
 ### 최초 설정

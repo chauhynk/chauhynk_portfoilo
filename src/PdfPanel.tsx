@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PDFDocumentLoadingTask, PDFPageProxy, RenderTask } from 'pdfjs-dist'
 import { openPdf } from './pdf'
+import type { PdfPreview } from './pdfPreview'
 
-export function PdfPanel({ src, title }: { src: string, title: string }) {
+type Props = { src: string, title: string, preview?: PdfPreview, cover?: string }
+
+export function PdfPanel({ src, title, preview, cover }: Props) {
   const panel = useRef<HTMLDivElement>(null)
   const [pages, setPages] = useState<PDFPageProxy[]>([])
   const [width, setWidth] = useState(0)
+  const [near, setNear] = useState(false)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
@@ -13,36 +17,56 @@ export function PdfPanel({ src, title }: { src: string, title: string }) {
     function resize() {
       setWidth(Math.min(4096, Math.round(node.clientWidth * window.devicePixelRatio)))
     }
+    // Defer the PDF itself, including its worker, until this panel is in reach.
+    const proximity = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setNear(true)
+        proximity.disconnect()
+      }
+    }, { root: node.closest('.project-gallery'), rootMargin: '480px 0px' })
+    proximity.observe(node)
     const observer = new ResizeObserver(resize)
     observer.observe(node)
     window.addEventListener('resize', resize)
     return () => {
+      proximity.disconnect()
       observer.disconnect()
       window.removeEventListener('resize', resize)
     }
   }, [])
 
   useEffect(() => {
+    if (!near) return
     let closed = false
     let task: PDFDocumentLoadingTask | undefined
     async function load() {
       task = await openPdf(src)
       if (closed) return task.destroy()
       const doc = await task.promise
-      const list = await Promise.all(Array.from({ length: doc.numPages }, (_, i) => doc.getPage(i + 1)))
-      if (!closed) setPages(list)
+      const first = await doc.getPage(1)
+      if (closed) return
+      setPages([first])
+      if (doc.numPages > 1) {
+        const rest = await Promise.all(Array.from({ length: doc.numPages - 1 }, (_, i) => doc.getPage(i + 2)))
+        if (!closed) setPages([first, ...rest])
+      }
     }
     load().catch(() => { if (!closed) setFailed(true) })
     return () => {
       closed = true
       void task?.destroy()
     }
-  }, [src])
+  }, [src, near])
 
+  const ratio = preview?.ratio ?? 1
   return <div ref={panel} className="pdf-panel" role="group" aria-label={title + ' PDF'}>
-    {failed ? <a href={src} target="_blank" rel="noopener noreferrer">PDF를 표시할 수 없습니다. 원본 열기 ↗</a>
-      : !pages.length || !width ? <span role="status">Loading PDF…</span>
-      : pages.map(page => <PdfPage key={page.pageNumber} page={page} width={width} fail={setFailed}/>)}
+    <div className="pdf-first" style={pages.length && width ? undefined : { aspectRatio: ratio }}>
+      {cover && <img className="pdf-cover" src={cover} alt=""/>}
+      {preview && <img className="pdf-preview" src={preview.image} alt="" loading={cover ? 'eager' : 'lazy'}/>}
+      {!!width && pages[0] && <PdfPage page={pages[0]} width={width} fail={setFailed}/>}
+    </div>
+    {!!width && pages.slice(1).map(page => <PdfPage key={page.pageNumber} page={page} width={width} fail={setFailed}/>)}
+    {failed && <a href={src} target="_blank" rel="noopener noreferrer">PDF 원본 열기 ↗</a>}
   </div>
 }
 
@@ -78,15 +102,19 @@ function PdfPage({ page, width, fail }: { page: PDFPageProxy, width: number, fai
         const canvas = document.createElement('canvas')
         canvas.width = width
         canvas.height = Math.min(stripHeight, height - y)
+        canvas.style.visibility = 'hidden'
         target.append(canvas)
         const task = page.render({ canvas, viewport, transform: [1, 0, 0, 1, 0, -y] })
         active.set(target, task)
-        task.promise.catch(() => { if (active.get(target) === task) fail(true) })
+        task.promise.then(() => {
+          canvas.style.visibility = 'visible'
+        }, () => { if (active.get(target) === task) fail(true) })
       }
     }, { root: node.closest('.project-gallery'), rootMargin: '900px 0px' })
     for (const strip of node.children) observer.observe(strip)
     return () => {
       observer.disconnect()
+      observer.takeRecords()
       active.forEach((_, strip) => release(strip))
     }
   }, [page, width, fail])

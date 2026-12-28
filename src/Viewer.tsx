@@ -123,7 +123,8 @@ export function Viewer({ block, blocks, credits, english, setEnglish, close, edi
             const mediaTitle = title + ' ' + (i + 1)
             if (typeof src !== 'string') return <InlineVideo key={src.href} link={src} title={mediaTitle}
               active={inline === src.href} play={() => playInline(src)}/>
-            if (isPdf(src)) return <PdfPanel key={src} src={src} title={mediaTitle}/>
+            if (isPdf(src)) return <PdfPanel key={src} src={src} title={mediaTitle} preview={block.pdfPreviews?.[src]}
+              cover={i === 0 && block.gallery ? block.content : undefined}/>
             if (isVideo(src)) return <VideoClip key={src} src={src} title={mediaTitle}/>
             const image = <img key={src} src={src} alt={mediaTitle} loading={i ? 'lazy' : 'eager'}/>
             return i === 0 && preview ? <div key={src} className="video-preview">{image}{preview}</div> : image

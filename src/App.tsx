@@ -7,7 +7,7 @@ import {
   colors, contains, downloadArchive, downloadWebsite, isBlock, isChannel, isEmptySlot, label, parseArchive,
   indexField, matchesIndex, type Selection, previewItem, remove, saveArchive, searchItems, withItem, type Archive, type Item, type Channel, type Block,
 } from './archive'
-import { BlockArt, Dialog, Menu, ProjectCard, ProjectDate, ReferenceCredit } from './ui'
+import { prepareProject, BlockArt, Dialog, Menu, ProjectCard, ProjectDate, ReferenceCredit } from './ui'
 import { BlockEditor, ChannelContents, ChannelEditor, ProfileEditor } from './Editors'
 import { ProjectIndex, ProjectTable } from './ProjectIndex'
 import { splitCollections } from './collections'
@@ -69,6 +69,21 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
   if (order === 'Name A–Z') visible.sort((a, b) => label(a).localeCompare(label(b)))
   const sequence = visible.filter(isBlock)
   const blanks = archive.items.filter(isEmptySlot).length
+
+  // Warm only the first two lightweight previews, never the PDFs themselves.
+  const [firstPreview, secondPreview] = active || showCv ? [] : sequence.slice(0, 2).map(item => {
+    const first = item.gallery?.[0]
+    return typeof first === 'string' ? item.pdfPreviews?.[first]?.image : undefined
+  })
+  useEffect(() => {
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return
+    for (const src of [firstPreview, secondPreview]) {
+      if (!src) continue
+      const image = new Image()
+      image.fetchPriority = 'low'
+      image.src = src
+    }
+  }, [firstPreview, secondPreview])
 
   useEffect(() => {
     document.title = name + ' / ' + (showCv ? 'CV' : works ? 'Works' : current?.title ?? title)
@@ -279,6 +294,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
           const unit = contents.some(isChannel) ? 'item' : 'block'
           const metadata = [item.discipline && indexField.discipline(item), item.projectDate?.slice(0, 4)].filter(Boolean).join(' · ')
           const tile = <button key={item.id} className={'tile ' + item.kind}
+            onPointerEnter={() => prepareProject(item)} onFocus={() => prepareProject(item)}
             aria-label={label(item)} aria-description={metadata || undefined} onClick={() => open(item)}>
             {!list ? <ProjectCard item={item} metadata={metadata} /> : isChannel(item) ? <>
               <span className="channel-swatch" style={{ borderColor: colors[item.color] }}/>

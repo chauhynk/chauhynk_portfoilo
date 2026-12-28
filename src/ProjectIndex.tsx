@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 import { indexField, matchesIndex, type Selection, isEmptySlot, label, type Archive, type Item } from './archive'
 import { categoryNames } from './categories'
 import { collectionPath, type Collection } from './collections'
-import { ProjectThumbnail } from './ui'
+import { prepareProject, ProjectThumbnail } from './ui'
 
 type IndexProps = {
   archive: Archive
@@ -96,7 +96,7 @@ export function ProjectTable({ items, open, sort, actions, collection }: {
   return <table className="project-table" aria-label="Portfolio items">
     <thead><tr><th><div>{collection === 'works' ? 'Work' : 'Project'}{sort}</div></th><th>Discipline</th><th>Year</th></tr></thead>
     <tbody>{items.map(item => <tr key={item.id}>
-      <td><button onClick={() => open(item)}>
+      <td><button onPointerEnter={() => prepareProject(item)} onFocus={() => prepareProject(item)} onClick={() => open(item)}>
         <span className="thumb"><ProjectThumbnail item={item} /></span>
         {label(item)}
       </button></td>

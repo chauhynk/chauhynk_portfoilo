@@ -4,7 +4,8 @@ import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, Ellipsis, FileText, LogO
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { bucket, configured, connect, imageUrl, publish, publishedArchive, readSite, type Project, type Site, type Snapshot, url } from './backend'
 import { imageTypes, isBlock, label, type Item } from './archive'
-import { checkPdf } from './pdf'
+import { checkPdf, renderPreview } from './pdf'
+import { retainedPreviews } from './pdfPreview'
 import { checkVideo, isPdf, isVideo, mediaSizeLimit, videoTypes } from './media'
 import { projectEnglish } from './projectText'
 import { parseLinks, videoLink } from './projectLinks'
@@ -332,7 +333,8 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
     setError('')
     setStatus('')
   }
-  async function commit(next: Site, draft?: Draft) {
+  const needsPreview = (project: Project) => project.images.some(path => isPdf(path) && !project.pdfPreviews?.[path])
+  async function commit(next: Site, draft?: Draft, optimize = false) {
     if (busy) return
     setError('')
     setStatus('')
@@ -352,11 +354,33 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
         uploaded.push(path)
         return path
       }
+      let incomplete = false
+      async function addPreviews(project: Project, sources?: MediaFile[]) {
+        const pdfPreviews = retainedPreviews(project.images, project.pdfPreviews)
+        for (const [i, path] of project.images.entries()) {
+          if (!isPdf(path) || pdfPreviews[path]) continue
+          setBusy('Preparing PDF ' + (i + 1) + '/' + project.images.length + '…')
+          try {
+            const source = sources?.[i]
+            const { file, ratio } = await renderPreview(source instanceof File ? source : imageUrl(path))
+            pdfPreviews[path] = { image: await upload(file), ratio }
+          } catch {
+            // A preview is optional. Keep the original PDF available for a later retry.
+            incomplete = true
+          }
+        }
+        return { ...project, pdfPreviews }
+      }
+      if (optimize) {
+        const projects = []
+        for (const project of next.projects) projects.push(needsPreview(project) ? await addPreviews(project) : project)
+        next = { ...next, projects }
+      }
       if (draft) {
         const images: string[] = []
         const cover = await upload(draft.cover)
         for (const file of draft.images) images.push(await upload(file))
-        const project = { ...draft, cover, images }
+        const project = await addPreviews({ ...draft, cover, images, pdfPreviews: selected?.pdfPreviews }, draft.images)
         const projects = selected
           ? site.projects.map(item => item.id === project.id ? project : item)
           : [project, ...site.projects]
@@ -375,8 +399,11 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
       }
       setState(saved)
       setDialog(undefined)
-      setStatus('Published')
-      const paths = (s: Site) => s.projects.flatMap(p => [p.cover, ...p.images.filter(path => !path.includes('://'))])
+      setStatus(incomplete ? '일부 미리보기 생성 실패. Admin에서 다시 시도해 주세요.' : optimize ? 'PDF previews ready' : 'Published')
+      const paths = (s: Site) => s.projects.flatMap(p => [
+        p.cover, ...p.images.filter(path => !path.includes('://')),
+        ...Object.values(p.pdfPreviews ?? {}).map(preview => preview.image),
+      ])
       const keep = new Set(paths(next))
       const unused = paths(site).filter(path => !keep.has(path))
       if (unused.length) {
@@ -421,6 +448,9 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
   const header = <>
     {(status || (busy && !dialog)) && <span className="publish-status" role="status">{busy || status}</span>}
     <Menu name="Admin" className="owner-menu" trigger={<>Admin <ChevronDown size={14}/></>}>
+      {site.projects.some(needsPreview) && <button disabled={!!busy} onClick={() => void commit(site, undefined, true)}>
+        <FileText/>Optimize PDFs
+      </button>}
       <button onClick={() => open('profile')}><Pencil/>About & CV</button>
       <button onClick={() => window.open(home, '_blank', 'noopener,noreferrer')}><ArrowUpRight/>View site</button>
       <button disabled={!!busy} onClick={() => db.auth.signOut({ scope: 'local' })}><LogOut/>Sign out</button>

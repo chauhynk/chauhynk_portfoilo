@@ -1,5 +1,6 @@
 import { validCvDetails, type CvDetails } from './cvData'
 import { categoryNames, categoryText, type Category } from './categories'
+import type { PdfPreviews } from './pdfPreview'
 import type { ProjectText } from './projectText'
 import type { Collection } from './collections'
 import type { VideoLink } from './projectLinks'
@@ -24,6 +25,7 @@ export interface Block {
   title: string
   credits?: string
   links?: string[]
+  pdfPreviews?: PdfPreviews
   gallery?: (string | VideoLink)[]
   embeddedVideo?: VideoLink
   projectId?: string

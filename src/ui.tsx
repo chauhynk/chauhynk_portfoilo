@@ -1,6 +1,7 @@
+import { loadPdfLibrary } from './pdf'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, X } from 'lucide-react'
-import { isVideo } from './media'
+import { isPdf, isVideo } from './media'
 import { isChannel, label, referenceFor, type Block, type Item } from './archive'
 
 export function Menu({ name, className = '', trigger, children }: {
@@ -74,6 +75,15 @@ export function ReferenceCredit({ item }: { item: Item }) {
   return <p><a href={ref.source} target="_blank" rel="noopener noreferrer">
     Image by {ref.author} <ArrowUpRight size={14} />
   </a></p>
+}
+
+export function prepareProject(item: Item) {
+  if (item.kind !== 'block') return
+  const first = item.gallery?.[0]
+  if (typeof first !== 'string' || !isPdf(first)) return
+  const preview = item.pdfPreviews?.[first]
+  if (preview) new Image().src = preview.image
+  void loadPdfLibrary().catch(() => {})
 }
 
 export function ProjectThumbnail({ item }: { item: Item }) {
