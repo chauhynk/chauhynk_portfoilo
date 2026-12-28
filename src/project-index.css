@@ -26,7 +26,8 @@
   overflow-wrap: anywhere;
 }
 .project-index h1 a:hover { text-decoration: underline; text-underline-offset: .15em; }
-.project-index .slash { color: #999; }
+.project-index .slash, .project-index .index-dot, .project-index h1 .about-link { color: #999; }
+.project-index h1 .about-link:is(:hover, :focus-visible) { color: #333; }
 .index-columns, .index-page .grid {
   display: grid;
   grid-template-columns: repeat(var(--index-cols), minmax(0, 1fr));
@@ -100,7 +101,7 @@
 @media (max-width: 760px) {
   .index-page { --space: 16px; --index-cols: 2; --index-gap: calc(var(--index-size) * 1.5); }
   .project-index { padding: 24px 0 28px; }
-  .project-index h1 { font-size: clamp(18px, 5.8vw, 30px); margin-bottom: 1em; }
+  .project-index h1 { font-size: clamp(16px, 5.55vw, 30px); column-gap: .32em; margin-bottom: 1em; }
   .index-columns { row-gap: 1.35em; }
   .index-columns h2 { margin-bottom: .4em; }
   .index-columns button { min-height: 34px; }

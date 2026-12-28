@@ -220,7 +220,6 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
         </Menu>
         <input type="file" ref={file} hidden accept=".json,application/json" onChange={load}/>
       </>}
-      <a className="trigger about-link" href="#/cv">About</a>
     </header>
     <main className={current ? 'channel-page' : 'index-page'}>
       {!current ? <ProjectIndex archive={archive} items={items} matches={matches} indexItems={indexItems}

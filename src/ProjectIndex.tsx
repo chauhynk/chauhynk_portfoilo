@@ -52,6 +52,8 @@ export function ProjectIndex({ archive, items, matches, indexItems, selection, s
       <a href="#/cv">{archive.name}</a>
       <span className="slash">/</span>
       <strong>{archive.title}</strong>
+      <span aria-hidden="true" className="index-dot">·</span>
+      <a className="about-link" href="#/cv">About</a>
     </h1>
     <div className="index-columns">
       <section className="index-about" aria-label="Portfolio">

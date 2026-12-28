@@ -386,7 +386,6 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
       <button disabled={!!busy} onClick={() => db.auth.signOut({ scope: 'local' })}><LogOut/>Sign out</button>
     </Menu>
     <button className="trigger new-project" aria-label="New" aria-haspopup="dialog" disabled={!!busy} onClick={() => open('new')}><Plus size={17}/><span>New</span></button>
-    <div className="separator"/>
   </>
   const title = dialog === 'profile' ? 'About & CV' : dialog === 'delete' ? 'Delete project?' :
     dialog === 'reference' ? 'Remove reference?' : dialog === 'edit' ? 'Edit project' : 'New project'
