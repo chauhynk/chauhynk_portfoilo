@@ -1,22 +1,22 @@
 import { useEffect, type ReactNode } from 'react'
-import { isBlock, indexField, matchesIndex, type Selection, isEmptySlot, label, type Archive, type Item } from './archive'
+import { indexField, matchesIndex, type Selection, isEmptySlot, label, type Archive, type Item } from './archive'
 import { ProjectThumbnail } from './ui'
 
 type IndexProps = {
   archive: Archive
   items: Item[]
+  matches: Item[]
+  indexItems: Item[]
   selection: Selection
   select: (next: Selection) => void
   list: boolean
   setList: (list: boolean) => void
-  reset: () => void
 }
 
-export function ProjectIndex({ archive, items, selection, select, list, setList, reset }: IndexProps) {
+export function ProjectIndex({ archive, items, matches, indexItems, selection, select, list, setList }: IndexProps) {
   // Counts reflect the other filters, so each option shows how many items it would reveal.
   const projects = items.filter(i => !isEmptySlot(i))
-  const galleries = projects.filter(i => isBlock(i) && i.gallery)
-  const results = galleries.length && !selection.kind ? galleries : projects
+  const results = indexItems.filter(i => !isEmptySlot(i))
   const categories = [...new Set(projects.map(indexField.discipline))]
   // The last project in the selected category may be moved or deleted in another tab.
   useEffect(() => {
@@ -41,7 +41,7 @@ export function ProjectIndex({ archive, items, selection, select, list, setList,
 
   function total(kind: Item['kind'], title: string) {
     const active = kind === selection.kind
-    const count = projects.filter(i => matchesIndex(i, { ...selection, kind })).length
+    const count = matches.filter(i => matchesIndex(i, { ...selection, kind })).length
     return <button aria-pressed={active} onClick={() => select({ ...selection, kind: active ? undefined : kind })}>
       {title}<span>{count}</span>
     </button>
@@ -49,7 +49,7 @@ export function ProjectIndex({ archive, items, selection, select, list, setList,
 
   return <div className="project-index">
     <h1>
-      <button onClick={reset}>{archive.name}</button>
+      <a href="#/cv">{archive.name}</a>
       <span className="slash">/</span>
       <strong>{archive.title}</strong>
     </h1>

@@ -54,6 +54,17 @@ export const indexField = {
   year: (item: Item) => item.projectDate?.slice(0, 4) ?? 'Undated',
 }
 
+export function searchItems(items: Item[], query: string) {
+  const terms = query.normalize().toLowerCase().match(/\S+/g)
+  if (!terms) return items
+  return items.filter(item => {
+    if (isEmptySlot(item)) return false
+    const text = [label(item), indexField.discipline(item), indexField.year(item),
+      item.description, isBlock(item) ? item.credits : ''].join(' ').normalize().toLowerCase()
+    return terms.every(term => text.includes(term))
+  })
+}
+
 export function matchesIndex(item: Item, selection: Selection) {
   if (isEmptySlot(item)) return !selection.kind && !selection.discipline && !selection.year
   const kind = isBlock(item) && item.gallery ? 'channel' : item.kind

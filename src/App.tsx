@@ -5,13 +5,14 @@ import {
 } from 'lucide-react'
 import {
   colors, contains, downloadArchive, downloadWebsite, isBlock, isChannel, isEmptySlot, label, parseArchive,
-  matchesIndex, type Selection, previewItem, remove, saveArchive, withItem, type Archive, type Item, type Channel, type Block,
+  matchesIndex, type Selection, previewItem, remove, saveArchive, searchItems, withItem, type Archive, type Item, type Channel, type Block,
 } from './archive'
 import { BlockArt, Dialog, Menu, ProjectCard, ProjectDate, ReferenceCredit } from './ui'
 import { BlockEditor, ChannelContents, ChannelEditor, ProfileEditor } from './Editors'
 import { ProjectIndex, ProjectTable } from './ProjectIndex'
 import { Cv } from './Cv'
 import { Viewer } from './Viewer'
+import logo from './y-logo.png'
 
 const filters = ['All', 'Channels', 'Blocks'] as const
 type Filter = typeof filters[number]
@@ -37,6 +38,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
   const archive = readOnly ? initial : local
   const [view, setView] = useState(route)
   const [selection, select] = useState<Selection>({})
+  const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('All')
   const [order, setOrder] = useState<Order>(orders[0])
   const [list, setList] = useState(false)
@@ -55,10 +57,11 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
   const showCv = view.id === 'cv' && !view.block
   const active = blocks.find(b => b.id === view.block)
   const hasGalleries = blocks.some(block => block.gallery)
-  const indexItems = hasGalleries ? blocks.filter(b => b.gallery) : items
-  const scoped = current ? items.filter(item => contains(item, current)) : items
+  const matches = searchItems(items, query)
+  const indexItems = hasGalleries && !selection.kind ? matches.filter(i => isBlock(i) && i.gallery) : matches
+  const scoped = current ? matches.filter(item => contains(item, current)) : matches
   const groups = { All: scoped, Channels: scoped.filter(isChannel), Blocks: scoped.filter(isBlock) }
-  const visible = current ? [...groups[filter]] : (selection.kind ? items : indexItems).filter(i => matchesIndex(i, selection))
+  const visible = current ? [...groups[filter]] : indexItems.filter(i => matchesIndex(i, selection))
   if (order === 'Oldest first') visible.reverse()
   if (order === 'Name A–Z') visible.sort((a, b) => label(a).localeCompare(label(b)))
   const sequence = visible.filter(isBlock)
@@ -92,6 +95,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
 
   function go(c?: Channel) {
     setFilter('All')
+    setQuery('')
     if (!c && !current) select({})
     location.hash = path(c?.id)
     window.scrollTo(0, 0)
@@ -176,13 +180,19 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
   const close = () => setEditor(undefined)
   const activeSource = active && originals.get(active.id)
   const channelSource = current && originals.get(current.id)
-  const emptyFilter = filter !== 'All' || (!current && (selection.year || selection.discipline || selection.kind))
+  const emptyFilter = query.trim() || filter !== 'All' || (!current && (selection.year || selection.discipline || selection.kind))
   const sort = <Menu name="Sort" className="sort" trigger={<><span>{order}</span><ChevronDown size={15}/><ArrowUpDown size={17}/></>}>
     {orders.map(o => <button key={o} onClick={() => setOrder(o)}>{o}{order === o && <Check/>}</button>)}
   </Menu>
 
   return <>
-    <header>
+    <header className="portfolio-header">
+      <button className="home-logo" aria-label="All projects" onClick={() => { select({}); go() }}>
+        <img src={logo} width="44" height="44" alt="" />
+      </button>
+      <input type="search" className="project-search" placeholder="Search projects" aria-label="Search projects"
+        value={query} onChange={e => setQuery(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Escape' && !e.nativeEvent.isComposing) setQuery('') }} />
       {owner?.header}
       {!readOnly && <>
         <Menu name="New" className="new" trigger={<><Plus size={19} /><span>New</span></>}>
@@ -213,8 +223,8 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
       <a className="trigger about-link" href="#/cv">About</a>
     </header>
     <main className={current ? 'channel-page' : 'index-page'}>
-      {!current ? <ProjectIndex archive={archive} items={items}
-        selection={selection} select={select} list={list} setList={setList} reset={() => go()} /> : <>
+      {!current ? <ProjectIndex archive={archive} items={items} matches={matches} indexItems={indexItems}
+        selection={selection} select={select} list={list} setList={setList} /> : <>
         <div className="intro">
           <div className="heading">
             <h1>
@@ -279,7 +289,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
       </section>}
       {!visible.length && <div className="empty">
         <h2>{emptyFilter ? 'No matching items' : 'Nothing here yet'}</h2>
-        {emptyFilter ? <button className="secondary" onClick={() => { setFilter('All'); if (!current) select({}) }}>Clear filters</button> :
+        {emptyFilter ? <button className="secondary" onClick={() => { setQuery(''); setFilter('All'); if (!current) select({}) }}>Clear filters</button> :
           !readOnly && <button className="secondary" onClick={newBlock}><Plus size={16}/>Add a block</button>}
       </div>}
     </main>

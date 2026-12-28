@@ -385,7 +385,7 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
       <button onClick={() => window.open(home, '_blank', 'noopener,noreferrer')}><ArrowUpRight/>View site</button>
       <button disabled={!!busy} onClick={() => db.auth.signOut({ scope: 'local' })}><LogOut/>Sign out</button>
     </Menu>
-    <button className="trigger" aria-haspopup="dialog" disabled={!!busy} onClick={() => open('new')}><Plus size={17}/>New</button>
+    <button className="trigger new-project" aria-label="New" aria-haspopup="dialog" disabled={!!busy} onClick={() => open('new')}><Plus size={17}/><span>New</span></button>
     <div className="separator"/>
   </>
   const title = dialog === 'profile' ? 'About & CV' : dialog === 'delete' ? 'Delete project?' :

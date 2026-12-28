@@ -59,6 +59,10 @@
 }
 @media (max-width: 400px) {
   .owner-menu .popover { left: -10px; right: auto; }
+  .new-project span, .owner-menu > .trigger svg { display: none; }
+  .new-project { min-width: 28px; }
+}
+@media (max-width: 630px) {
   .publish-status { position: fixed; bottom: 12px; left: 12px; background: white; padding: 6px; z-index: 5; }
 }
 .video-entry { display: flex; gap: 8px; margin-top: -8px; }

@@ -20,10 +20,12 @@
   color: #333;
   margin-bottom: 1.56em;
 }
-.project-index h1 button {
+.project-index h1 a {
   color: var(--index-muted);
-  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
 }
+.project-index h1 a:hover { text-decoration: underline; text-underline-offset: .15em; }
 .project-index .slash { color: #999; }
 .index-columns, .index-page .grid {
   display: grid;
