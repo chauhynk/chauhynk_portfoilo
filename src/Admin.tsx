@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { bucket, configured, connect, imageUrl, publish, publishedArchive, readSite, type Project, type Site, type Snapshot, url } from './backend'
 import { imageTypes, isBlock, label, type Item } from './archive'
 import { checkVideo, isVideo, videoTypes } from './media'
+import { projectEnglish } from './projectText'
 import { parseLinks, videoLink } from './projectLinks'
 import { collectionPath, moveProject, type Collection } from './collections'
 import { App } from './App'
@@ -151,6 +152,7 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
   project?: Project, categories: string[], save: (draft: Draft) => void
 }) {
   const work = collection === 'works'
+  const english = project && projectEnglish(project)
   const [category, setCategory] = useState(project?.discipline ?? categories[0])
   const [cover, setCover] = useState<MediaFile | undefined>(project?.cover)
   const [media, setMedia] = useState<MediaFile[]>(project?.images ?? [])
@@ -215,7 +217,11 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
     try { links = parseLinks(String(data.get('links') ?? '')) }
     catch (err) { return setError((err as Error).message) }
     setError('')
-    save({collection, id: project?.id ?? crypto.randomUUID(), title: field('title'), description: field('description'),
+    const translation = {
+      title: field('titleEn'), description: field('descriptionEn'),
+      discipline: field('disciplineEn'), credits: field('creditsEn'),
+    }
+    save({collection, english: translation, id: project?.id ?? crypto.randomUUID(), title: field('title'), description: field('description'),
       projectDate: field('date'), discipline, credits: field('credits'), links, cover, images: ordered})
   }
   return <form onSubmit={submit}>
@@ -275,6 +281,13 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
     })}</div>}
     <label>{work ? 'Description (optional)' : 'Description'}<textarea name="description" defaultValue={project?.description} rows={4} required={!work} /></label>
     <label>Credits<textarea name="credits" defaultValue={project?.credits} placeholder="One name and role per line" rows={2}/></label>
+    <details className="translation-fields">
+      <summary>English (optional)</summary>
+      <label>Title (EN)<input name="titleEn" defaultValue={english?.title} maxLength={160}/></label>
+      <label>Description (EN)<textarea name="descriptionEn" defaultValue={english?.description} rows={6}/></label>
+      <label>Category (EN)<input name="disciplineEn" defaultValue={english?.discipline} maxLength={60}/></label>
+      <label>Credits (EN)<textarea name="creditsEn" defaultValue={english?.credits} rows={2}/></label>
+    </details>
     <label>Links<textarea name="links" defaultValue={project?.links?.join('\n')} rows={2}
       placeholder="YouTube, Vimeo or website · One URL per line" inputMode="url" autoCapitalize="none" spellCheck={false}/></label>
     {error && <p role="alert">{error}</p>}

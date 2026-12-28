@@ -1,4 +1,5 @@
 import { validCvDetails, type CvDetails } from './cvData'
+import type { ProjectText } from './projectText'
 import type { Collection } from './collections'
 import type { VideoLink } from './projectLinks'
 import { references } from './references'
@@ -26,6 +27,7 @@ export interface Block {
   embeddedVideo?: VideoLink
   projectId?: string
   collection?: Collection
+  english?: ProjectText
   discipline?: string
   projectDate?: string
   description: string

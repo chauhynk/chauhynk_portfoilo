@@ -3,12 +3,16 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Play, Trash2 } from 'l
 import { indexField, isEmptySlot, label, referenceFor, type Block } from './archive'
 import { isVideo } from './media'
 import { displayLinks, type VideoLink } from './projectLinks'
+import { CvLanguage } from './CvLanguage'
+import { projectEnglish } from './projectText'
 import { Dialog, BlockArt } from './ui'
 
 interface ViewerProps {
   block: Block
   blocks: Block[]
   credits: string
+  english: boolean
+  setEnglish: (value: boolean) => void
   close: () => void
   edit: () => void
   remove: () => void
@@ -63,9 +67,13 @@ function VideoClip({ src, title }: { src: string, title: string }) {
   </div>
 }
 
-export function Viewer({ block, blocks, credits, close, edit, remove, navigate, readOnly, isReference, ownerActions }: ViewerProps) {
+export function Viewer({ block, blocks, credits, english, setEnglish, close, edit, remove, navigate, readOnly, isReference, ownerActions }: ViewerProps) {
   const reference = isReference ? referenceFor(block) : undefined
-  const description = block.description.trim() || (reference ? previewDescription : '')
+  const translation = projectEnglish(block)
+  const bilingual = Object.values(translation).some(value => value?.trim())
+  const en = english && bilingual ? translation : undefined
+  const title = en?.title || label(block)
+  const description = en?.description || block.description.trim() || (reference ? previewDescription : '')
   const links = displayLinks(block.links)
   const [playing, setPlaying] = useState<string>()
   const video = links.find(link => link.href === playing)?.video
@@ -101,7 +109,7 @@ export function Viewer({ block, blocks, credits, close, edit, remove, navigate, 
     document.addEventListener('keydown', keys)
     return () => document.removeEventListener('keydown', keys)
   }, [navigate, previous, next, multiple])
-  return <Dialog title={label(block)} className="viewer" onClose={close}>
+  return <Dialog title={title} className="viewer" onClose={close}>
     {multiple && <div className="viewer-nav">
       <button className="icon" aria-label="Previous block" onClick={() => navigate(previous)}><ChevronLeft /></button>
       <button className="icon" aria-label="Next block" onClick={() => navigate(next)}><ChevronRight /></button>
@@ -110,30 +118,33 @@ export function Viewer({ block, blocks, credits, close, edit, remove, navigate, 
       {media.length > 1
         ? <div className="project-gallery" inert={!!video} tabIndex={0} aria-label="Project media">
           {media.map((src, i) => {
-            const title = label(block) + ' ' + (i + 1)
-            if (typeof src !== 'string') return <InlineVideo key={src.href} link={src} title={title}
+            const mediaTitle = title + ' ' + (i + 1)
+            if (typeof src !== 'string') return <InlineVideo key={src.href} link={src} title={mediaTitle}
               active={inline === src.href} play={() => playInline(src)}/>
-            if (isVideo(src)) return <VideoClip key={src} src={src} title={title}/>
-            const image = <img key={src} src={src} alt={title} loading={i ? 'lazy' : 'eager'}/>
+            if (isVideo(src)) return <VideoClip key={src} src={src} title={mediaTitle}/>
+            const image = <img key={src} src={src} alt={mediaTitle} loading={i ? 'lazy' : 'eager'}/>
             return i === 0 && preview ? <div key={src} className="video-preview">{image}{preview}</div> : image
           })}
         </div>
         : <div className="art" inert={!!video}>
           {typeof first !== 'string'
-            ? <InlineVideo link={first} title={label(block)} active={inline === first.href} play={() => playInline(first)}/>
+            ? <InlineVideo link={first} title={title} active={inline === first.href} play={() => playInline(first)}/>
             : block.type === 'image' && isVideo(first)
-              ? <VideoClip key={first} src={first} title={label(block)}/>
-              : <BlockArt block={block.gallery ? { ...block, content: first } : block}/>}
+              ? <VideoClip key={first} src={first} title={title}/>
+              : <BlockArt block={block.gallery ? { ...block, title, content: first } : block}/>}
           {preview}
         </div>}
       {video && <div className="project-player" ref={player}>
         <button onClick={() => setPlaying(undefined)}><ChevronLeft size={15}/>Back to images</button>
-        <VideoFrame key={video.src} title={label(block) + ' — ' + video.provider} src={video.src}/>
+        <VideoFrame key={video.src} title={title + ' — ' + video.provider} src={video.src}/>
       </div>}
     </div>
     <aside>
-      <h2>{block.type === 'text' && !block.title ? 'Text' : label(block)}</h2>
-      {description && <p className="project-description">
+      <div className="project-heading">
+        <h2 lang={en?.title ? 'en' : undefined}>{block.type === 'text' && !block.title ? 'Text' : title}</h2>
+        {bilingual && <CvLanguage english={english} select={setEnglish}/>}
+      </div>
+      {description && <p className="project-description" lang={en?.description ? 'en' : /[가-힣]/.test(description) ? 'ko' : undefined}>
         {description}
         {reference && <> Image by <a href={reference.source} target="_blank" rel="noopener noreferrer">{reference.author}</a>.</>}
       </p>}
@@ -142,8 +153,8 @@ export function Viewer({ block, blocks, credits, close, edit, remove, navigate, 
           <dt>Added</dt>
           <dd>{block.projectDate ? <time dateTime={block.projectDate}>{block.projectDate.replaceAll('-', '/')}</time> : '—'}</dd>
         </div>
-        <div><dt>Category</dt><dd>{indexField.discipline(block)}</dd></div>
-        <div><dt>Credits</dt><dd>{credits}</dd></div>
+        <div><dt>Category</dt><dd>{en?.discipline || indexField.discipline(block)}</dd></div>
+        <div><dt>Credits</dt><dd>{en?.credits || credits}</dd></div>
         {links.length > 0 && <div>
           <dt>Links</dt>
           <dd className="project-links">{links.map(({ name, href, video }) =>

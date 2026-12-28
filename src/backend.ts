@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { ProjectText } from './projectText'
 import type { Collection } from './collections'
 import { videoLink } from './projectLinks'
 import { emptyArchive, type Archive, type Block } from './archive'
@@ -18,6 +19,7 @@ export function connect(admin: boolean) {
 
 export type Project = {
   collection?: Collection
+  english?: ProjectText
   id: string
   title: string
   description: string

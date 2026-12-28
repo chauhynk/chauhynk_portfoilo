@@ -39,6 +39,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
   const archive = readOnly ? initial : local
   const [view, setView] = useState(route)
   const [selection, select] = useState<Selection>({})
+  const [viewerEnglish, setViewerEnglish] = useState(false)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('All')
   const [order, setOrder] = useState<Order>(orders[0])
@@ -302,6 +303,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
       </div>}
     </main>
     {active && activeSource && isBlock(activeSource) && !editor && <Viewer key={active.id} block={active} blocks={sequence.includes(active) ? sequence : [active]}
+      english={viewerEnglish} setEnglish={setViewerEnglish}
       credits={active.credits?.trim() || name}
       ownerActions={owner?.actions(active, true)}
       close={() => show()} navigate={show}
