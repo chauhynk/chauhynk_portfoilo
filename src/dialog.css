@@ -213,7 +213,6 @@ button.danger:hover { background: #fcecec; }
 
 .project-gallery { position: absolute; inset: 16px; overflow-y: auto; overscroll-behavior: contain; }
 .project-gallery > img, .video-preview > img { display: block; width: 100%; height: auto; }
-.project-gallery > * + * { margin-top: 16px; }
 .video-preview { position: relative; }
 .video-clip {
   position: relative;

@@ -1,3 +1,4 @@
+import type { MediaSpacing } from './mediaSpacing'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Category } from './categories'
 import type { PdfPreviews } from './pdfPreview'
@@ -31,6 +32,7 @@ export type Project = {
   credits: string
   links?: string[]
   cover: string
+  mediaSpacing?: MediaSpacing
   pdfPreviews?: PdfPreviews
   images: string[] // Ordered storage paths and YouTube/Vimeo URLs
 }

@@ -1,3 +1,4 @@
+import type { MediaSpacing } from './mediaSpacing'
 import { validCvDetails, type CvDetails } from './cvData'
 import { categoryNames, categoryText, type Category } from './categories'
 import type { PdfPreviews } from './pdfPreview'
@@ -25,6 +26,7 @@ export interface Block {
   title: string
   credits?: string
   links?: string[]
+  mediaSpacing?: MediaSpacing
   pdfPreviews?: PdfPreviews
   gallery?: (string | VideoLink)[]
   embeddedVideo?: VideoLink

@@ -1,6 +1,6 @@
 import { CvFields, readCv } from './CvFields'
-import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, Ellipsis, FileText, LogOut, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Fragment, useEffect, useState, type FormEvent } from 'react'
+import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, Ellipsis, FileText, LogOut, MoveVertical, Pencil, Plus, Trash2, X } from 'lucide-react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { bucket, configured, connect, imageUrl, publish, publishedArchive, readSite, type Project, type Site, type Snapshot, url } from './backend'
 import { imageTypes, isBlock, label, type Item } from './archive'
@@ -11,6 +11,8 @@ import { projectEnglish } from './projectText'
 import { parseLinks, videoLink } from './projectLinks'
 import { collectionPath, moveProject, type Collection } from './collections'
 import { App } from './App'
+import { GapPicker } from './GapPicker'
+import { defaultMediaGap, gapChoice, mediaSpacing, type GapChoice } from './mediaSpacing'
 import { CategoryPicker } from './CategoryPicker'
 import { categoriesOf, categoryNames, uniqueCategories } from './categories'
 import { disciplines } from './references'
@@ -122,6 +124,9 @@ export function Admin() {
 }
 
 type MediaFile = File | string
+function mediaEntry(file: MediaFile, gap?: number | null) {
+  return { file, gap: gap == null ? null : gapChoice(gap) }
+}
 function reorder<T>(list: T[], index: number, delta: number) {
   const result = list.slice()
   const [entry] = result.splice(index, 1)
@@ -161,7 +166,9 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
   const [translations, setTranslations] = useState(() =>
     new Map(project ? categoriesOf(project).map(c => [c.name, c.english ?? '']) : []))
   const [cover, setCover] = useState<MediaFile | undefined>(project?.cover)
-  const [media, setMedia] = useState<MediaFile[]>(project?.images ?? [])
+  const [defaultGap, setDefaultGap] = useState(() => gapChoice(project?.mediaSpacing?.defaultGap ?? defaultMediaGap))
+  const [media, setMedia] = useState(() => project?.images.map((file, i) =>
+    mediaEntry(file, project.mediaSpacing?.before?.[i])) ?? [])
   const [videoUrl, setVideoUrl] = useState('')
   const [videoError, setVideoError] = useState('')
   function withVideo() {
@@ -170,11 +177,11 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
       setVideoError('YouTube 또는 Vimeo 영상 주소를 입력하세요.')
       return
     }
-    if (media.includes(link.href)) {
+    if (media.some(entry => entry.file === link.href)) {
       setVideoError('이미 추가된 영상입니다. 화살표로 위치를 바꿀 수 있어요.')
       return
     }
-    return [...media, link.href]
+    return [...media, mediaEntry(link.href)]
   }
   function addVideo() {
     const next = withVideo()
@@ -202,7 +209,7 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
           bitmap.close()
         }
       }
-      if (multiple) setMedia(old => [...old, ...files])
+      if (multiple) setMedia(old => [...old, ...files.map(file => mediaEntry(file))])
       else setCover(files[0])
     } catch {
       setError(multiple ? 'PDF는 50MB, 이미지·GIF·MP4·WebM은 20MB 이하의 파일을 선택하세요.'
@@ -233,7 +240,8 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
       discipline: translations.get(discipline)?.trim() ?? '', credits: field('creditsEn'),
     }
     save({collection, english: translation, id: project?.id ?? crypto.randomUUID(), title: field('title'), description: field('description'),
-      projectDate: field('date'), discipline, additionalCategories, credits: field('credits'), links, cover, images: ordered})
+      projectDate: field('date'), discipline, additionalCategories, credits: field('credits'), links, cover,
+      images: ordered.map(entry => entry.file), mediaSpacing: mediaSpacing(defaultGap, ordered)})
   }
   return <form onSubmit={submit}>
     <label>Collection
@@ -272,20 +280,35 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
       </div>
       {videoError && <p role="alert">{videoError}</p>}
     </div>
-    {media.length > 0 && <div>{media.map((file,i) => {
-      const link = typeof file === 'string' ? videoLink(file) : undefined
-      return <div className="admin-row" key={i}>
-        {link ? <>
-          {link.poster && <img src={link.poster} alt=""/>}
-          <span>{i+1} · {link.provider}<a href={link.href} target="_blank" rel="noopener noreferrer">{link.href}</a></span>
-        </> : isPdf(file) ? <>
-          <FileText size={24} aria-hidden="true"/>
-          <span>{i+1} · PDF{typeof file !== 'string' && ' · ' + file.name}</span>
-        </> : <><MediaPreview file={file}/><span>{i+1}{isVideo(file) && ' · Video'}</span></>}
-        <Order index={i} length={media.length} move={d=>setMedia(reorder(media,i,d))}/>
-        <button type="button" className="icon" aria-label={link || isVideo(file) ? 'Remove video' : isPdf(file) ? 'Remove PDF' : 'Remove image'} onClick={()=>setMedia(media.filter((_,j)=>i!==j))}><X size={16}/></button>
-      </div>
-    })}</div>}
+    {media.length > 0 && <div className="media-list">
+      {media.length > 1 && <div className="gap-default">
+        <strong>Default gap</strong>
+        <GapPicker label="Default gap" value={defaultGap} change={choice => setDefaultGap(choice ?? defaultMediaGap)}/>
+        <button type="button" disabled={!media.some(entry => entry.gap !== null)}
+          onClick={() => setMedia(media.map(entry => ({ ...entry, gap: null })))}>Apply to all</button>
+      </div>}
+      {media.map(({file, gap}, i) => {
+        const link = typeof file === 'string' ? videoLink(file) : undefined
+        return <Fragment key={i}>
+          {i > 0 && <div className="gap-between">
+            <MoveVertical size={14} aria-hidden="true"/>
+            <GapPicker label={'Gap between ' + i + ' and ' + (i + 1)} value={gap} inherited={defaultGap}
+              change={choice => setMedia(media.map((entry, j) => j === i ? { ...entry, gap: choice } : entry))}/>
+          </div>}
+          <div className="admin-row">
+            {link ? <>
+              {link.poster && <img src={link.poster} alt=""/>}
+              <span>{i+1} · {link.provider}<a href={link.href} target="_blank" rel="noopener noreferrer">{link.href}</a></span>
+            </> : isPdf(file) ? <>
+              <FileText size={24} aria-hidden="true"/>
+              <span>{i+1} · PDF{typeof file !== 'string' && ' · ' + file.name}</span>
+            </> : <><MediaPreview file={file}/><span>{i+1}{isVideo(file) && ' · Video'}</span></>}
+            <Order index={i} length={media.length} move={d=>setMedia(reorder(media,i,d))}/>
+            <button type="button" className="icon" aria-label={link || isVideo(file) ? 'Remove video' : isPdf(file) ? 'Remove PDF' : 'Remove image'} onClick={()=>setMedia(media.filter((_,j)=>i!==j))}><X size={16}/></button>
+          </div>
+        </Fragment>
+      })}
+    </div>}
     <label>{work ? 'Description (optional)' : 'Description'}<textarea name="description" defaultValue={project?.description} rows={4} required={!work} /></label>
     <label>Credits<textarea name="credits" defaultValue={project?.credits} placeholder="One name and role per line" rows={2}/></label>
     <details className="translation-fields">

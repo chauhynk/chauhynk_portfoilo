@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Play, Trash2 } from 'lucide-react'
 import { indexField, isEmptySlot, label, referenceFor, type Block } from './archive'
 import { PdfPanel } from './PdfPanel'
+import { mediaGap } from './mediaSpacing'
 import { isPdf, isVideo } from './media'
 import { displayLinks, type VideoLink } from './projectLinks'
 import { CvLanguage } from './CvLanguage'
@@ -36,10 +37,11 @@ function VideoFrame({ src, title }: { src: string, title: string }) {
     allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen/>
 }
 
-function InlineVideo({ link, title, active, play }: {
+function InlineVideo({ link, title, active, play, gap }: {
+  gap?: number
   link: VideoLink, title: string, active: boolean, play: () => void
 }) {
-  return <div className="inline-video">
+  return <div className="inline-video" style={{ marginTop: gap }}>
     <div className="inline-player">
       {active ? <VideoFrame src={link.src} title={title + ' — ' + link.provider}/> : <>
         {link.poster && <img src={link.poster} alt="" loading="lazy" onError={e => { e.currentTarget.hidden = true }}/>}
@@ -50,12 +52,12 @@ function InlineVideo({ link, title, active, play }: {
   </div>
 }
 
-function VideoClip({ src, title }: { src: string, title: string }) {
+function VideoClip({ src, title, gap }: { src: string, title: string, gap?: number }) {
   const clip = useRef<HTMLVideoElement>(null)
   const [started, setStarted] = useState(false)
   const [failed, setFailed] = useState(false)
-  if (failed) return <a className="video-fallback" href={src} target="_blank" rel="noopener noreferrer">Open video ↗</a>
-  return <div className="video-clip">
+  if (failed) return <a className="video-fallback" style={{ marginTop: gap }} href={src} target="_blank" rel="noopener noreferrer">Open video ↗</a>
+  return <div className="video-clip" style={{ marginTop: gap }}>
     <video ref={clip} src={src + '#t=0.001'} aria-label={title} playsInline preload="metadata"
       controls={started} onError={() => setFailed(true)} onPlay={e => {
         const active = e.currentTarget
@@ -120,13 +122,14 @@ export function Viewer({ block, blocks, credits, english, setEnglish, close, edi
       {media.length > 1 || firstIsPdf
         ? <div className="project-gallery" inert={!!video} tabIndex={0} aria-label="Project media">
           {media.map((src, i) => {
+            const gap = mediaGap(block.mediaSpacing, i)
             const mediaTitle = title + ' ' + (i + 1)
-            if (typeof src !== 'string') return <InlineVideo key={src.href} link={src} title={mediaTitle}
+            if (typeof src !== 'string') return <InlineVideo key={src.href} link={src} title={mediaTitle} gap={gap}
               active={inline === src.href} play={() => playInline(src)}/>
-            if (isPdf(src)) return <PdfPanel key={src} src={src} title={mediaTitle} preview={block.pdfPreviews?.[src]}
+            if (isPdf(src)) return <PdfPanel key={src} src={src} title={mediaTitle} gap={gap} preview={block.pdfPreviews?.[src]}
               cover={i === 0 && block.gallery ? block.content : undefined}/>
-            if (isVideo(src)) return <VideoClip key={src} src={src} title={mediaTitle}/>
-            const image = <img key={src} src={src} alt={mediaTitle} loading={i ? 'lazy' : 'eager'}/>
+            if (isVideo(src)) return <VideoClip key={src} src={src} title={mediaTitle} gap={gap}/>
+            const image = <img key={src} src={src} alt={mediaTitle} style={{ marginTop: gap }} loading={i ? 'lazy' : 'eager'}/>
             return i === 0 && preview ? <div key={src} className="video-preview">{image}{preview}</div> : image
           })}
         </div>

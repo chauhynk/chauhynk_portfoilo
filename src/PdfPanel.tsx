@@ -3,9 +3,9 @@ import type { PDFDocumentLoadingTask, PDFPageProxy, RenderTask } from 'pdfjs-dis
 import { openPdf } from './pdf'
 import type { PdfPreview } from './pdfPreview'
 
-type Props = { src: string, title: string, preview?: PdfPreview, cover?: string }
+type Props = { src: string, title: string, preview?: PdfPreview, cover?: string, gap: number }
 
-export function PdfPanel({ src, title, preview, cover }: Props) {
+export function PdfPanel({ src, title, preview, cover, gap }: Props) {
   const panel = useRef<HTMLDivElement>(null)
   const [pages, setPages] = useState<PDFPageProxy[]>([])
   const [width, setWidth] = useState(0)
@@ -59,7 +59,7 @@ export function PdfPanel({ src, title, preview, cover }: Props) {
   }, [src, near])
 
   const ratio = preview?.ratio ?? 1
-  return <div ref={panel} className="pdf-panel" role="group" aria-label={title + ' PDF'}>
+  return <div ref={panel} className="pdf-panel" style={{ marginTop: gap }} role="group" aria-label={title + ' PDF'}>
     <div className="pdf-first" style={pages.length && width ? undefined : { aspectRatio: ratio }}>
       {cover && <img className="pdf-cover" src={cover} alt=""/>}
       {preview && <img className="pdf-preview" src={preview.image} alt="" loading={cover ? 'eager' : 'lazy'}/>}
