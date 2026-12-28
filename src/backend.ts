@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { Category } from './categories'
 import type { ProjectText } from './projectText'
 import type { Collection } from './collections'
 import { videoLink } from './projectLinks'
@@ -24,6 +25,7 @@ export type Project = {
   title: string
   description: string
   discipline: string
+  additionalCategories?: Category[]
   projectDate: string
   credits: string
   links?: string[]

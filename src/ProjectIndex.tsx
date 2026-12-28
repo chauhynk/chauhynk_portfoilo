@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { indexField, matchesIndex, type Selection, isEmptySlot, label, type Archive, type Item } from './archive'
+import { categoryNames } from './categories'
 import { collectionPath, type Collection } from './collections'
 import { ProjectThumbnail } from './ui'
 
@@ -19,7 +20,7 @@ export function ProjectIndex({ archive, collections, collection, reset, indexIte
   // Counts reflect the other filters, so each option shows how many items it would reveal.
   const projects = collections[collection].filter(i => !isEmptySlot(i))
   const results = indexItems.filter(i => !isEmptySlot(i))
-  const categories = [...new Set(projects.map(indexField.discipline))]
+  const categories = [...new Set(projects.flatMap(categoryNames))]
   // The last project in the selected category may be moved or deleted in another tab.
   useEffect(() => {
     if (selection.discipline && !categories.includes(selection.discipline)) {
@@ -32,7 +33,7 @@ export function ProjectIndex({ archive, collections, collection, reset, indexIte
   function options(key: 'discipline' | 'year', all: string, values: string[]) {
     const pool = results.filter(item => matchesIndex(item, { ...selection, [key]: undefined }))
     return [undefined, ...values].map(value => {
-      const count = value ? pool.filter(item => indexField[key](item) === value).length : pool.length
+      const count = value ? pool.filter(item => matchesIndex(item, { [key]: value })).length : pool.length
       const active = selection[key] === value
       return <button key={value ?? ''} aria-pressed={active}
         onClick={() => select({ ...selection, [key]: active ? undefined : value })}>
@@ -99,7 +100,7 @@ export function ProjectTable({ items, open, sort, actions, collection }: {
         <span className="thumb"><ProjectThumbnail item={item} /></span>
         {label(item)}
       </button></td>
-      <td>{item.discipline ?? '—'}</td>
+      <td>{item.discipline ? indexField.discipline(item) : '—'}</td>
       <td><div className="row-year">{item.projectDate?.slice(0, 4) ?? '—'}{actions?.(item)}</div></td>
     </tr>)}</tbody>
   </table>

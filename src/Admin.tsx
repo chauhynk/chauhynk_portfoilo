@@ -9,6 +9,8 @@ import { projectEnglish } from './projectText'
 import { parseLinks, videoLink } from './projectLinks'
 import { collectionPath, moveProject, type Collection } from './collections'
 import { App } from './App'
+import { CategoryPicker } from './CategoryPicker'
+import { categoriesOf, categoryNames, uniqueCategories } from './categories'
 import { disciplines } from './references'
 import { Dialog, Menu } from './ui'
 import setupSql from '../supabase/setup.sql?raw'
@@ -153,7 +155,9 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
 }) {
   const work = collection === 'works'
   const english = project && projectEnglish(project)
-  const [category, setCategory] = useState(project?.discipline ?? categories[0])
+  const [selectedCategories, setSelectedCategories] = useState(() => project ? categoryNames(project) : [])
+  const [translations, setTranslations] = useState(() =>
+    new Map(project ? categoriesOf(project).map(c => [c.name, c.english ?? '']) : []))
   const [cover, setCover] = useState<MediaFile | undefined>(project?.cover)
   const [media, setMedia] = useState<MediaFile[]>(project?.images ?? [])
   const [videoUrl, setVideoUrl] = useState('')
@@ -208,9 +212,11 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
     if (!ordered) return
     const data = new FormData(e.currentTarget)
     const field = (name: string) => String(data.get(name)).trim()
-    const name = category || field('newCategory').replace(/\s+/g, ' ').normalize()
-    if (!name) return setError('카테고리 이름을 입력하세요.')
-    const discipline = categories.find(value => value.toLowerCase() === name.toLowerCase()) ?? name
+    const pending = field('newCategory')
+    if (pending) return setError('새 카테고리 옆의 + 버튼을 눌러 추가하거나 입력한 이름을 지워주세요.')
+    const [discipline, ...others] = selectedCategories
+    if (!discipline) return setError('카테고리를 한 개 이상 선택하세요.')
+    const additionalCategories = others.map(name => ({ name, english: translations.get(name)?.trim() || undefined }))
     if (!field('title')) return setError('제목을 입력하세요.')
     if (!work && !field('description')) return setError('설명을 입력하세요.')
     let links: string[]
@@ -219,10 +225,10 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
     setError('')
     const translation = {
       title: field('titleEn'), description: field('descriptionEn'),
-      discipline: field('disciplineEn'), credits: field('creditsEn'),
+      discipline: translations.get(discipline)?.trim() ?? '', credits: field('creditsEn'),
     }
     save({collection, english: translation, id: project?.id ?? crypto.randomUUID(), title: field('title'), description: field('description'),
-      projectDate: field('date'), discipline, credits: field('credits'), links, cover, images: ordered})
+      projectDate: field('date'), discipline, additionalCategories, credits: field('credits'), links, cover, images: ordered})
   }
   return <form onSubmit={submit}>
     <label>Collection
@@ -233,17 +239,9 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
     </label>
     <label>Title<input name="title" defaultValue={project?.title} required maxLength={160}/></label>
     <div className="project-fields">
-      <label>Category
-        <select name="category" value={category} onChange={e => setCategory(e.target.value)}>
-          {categories.map(value => <option key={value}>{value}</option>)}
-          <option value="">+ Add category</option>
-        </select>
-      </label>
+      <CategoryPicker options={categories} selected={selectedCategories} onChange={setSelectedCategories}/>
       <label>Added<input name="date" type="date" defaultValue={project?.projectDate ?? new Date().toLocaleDateString('sv-SE')} required max="9999-12-31"/></label>
     </div>
-    {!category && <label>New category
-      <input name="newCategory" autoFocus required pattern=".*\S.*" maxLength={60} placeholder="Category name"/>
-    </label>}
     <label>{work ? 'Artwork / Thumbnail' : 'Thumbnail'}
       <span className="upload-area">{cover && <MediaPreview file={cover}/>} {cover ? 'Replace image' : '+ Choose image'}
         <input aria-label="Thumbnail" type="file" accept={imageTypes.join(',')} disabled={reading}
@@ -285,7 +283,10 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
       <summary>English (optional)</summary>
       <label>Title (EN)<input name="titleEn" defaultValue={english?.title} maxLength={160}/></label>
       <label>Description (EN)<textarea name="descriptionEn" defaultValue={english?.description} rows={6}/></label>
-      <label>Category (EN)<input name="disciplineEn" defaultValue={english?.discipline} maxLength={60}/></label>
+      {selectedCategories.map(name => <label key={name}>Category (EN) · {name}
+        <input name="disciplineEn" value={translations.get(name) ?? ''} placeholder={name} maxLength={60}
+          onChange={e => setTranslations(new Map(translations).set(name, e.target.value))}/>
+      </label>)}
       <label>Credits (EN)<textarea name="creditsEn" defaultValue={english?.credits} rows={2}/></label>
     </details>
     <label>Links<textarea name="links" defaultValue={project?.links?.join('\n')} rows={2}
@@ -308,7 +309,7 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
   const archive = publishedArchive(state.site)
   const preview = archive.showReferences
   const site = preview ? initialSite : state.site ?? initialSite
-  const categories = [...new Set([...disciplines, ...(site.customCategories ?? []), ...site.projects.map(p => p.discipline)])]
+  const categories = uniqueCategories([...disciplines, ...(site.customCategories ?? []), ...site.projects.flatMap(categoryNames)])
   useEffect(() => {
     if (!status) return
     const timer = window.setTimeout(() => setStatus(''), 4000)
@@ -351,9 +352,8 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
           ? site.projects.map(item => item.id === project.id ? project : item)
           : [project, ...site.projects]
         next = { ...site, projects }
-        if (!categories.includes(project.discipline)) {
-          next.customCategories = [...(site.customCategories ?? []), project.discipline]
-        }
+        const added = categoryNames(project).filter(name => !categories.includes(name))
+        if (added.length) next.customCategories = [...(site.customCategories ?? []), ...added]
       }
       publishing = true
       setBusy('Publishing…')

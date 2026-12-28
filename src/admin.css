@@ -69,3 +69,34 @@
 .video-entry input, .admin-row > span { min-width: 0; }
 .video-entry .secondary { flex: none; white-space: nowrap; }
 .admin-row span a { display: block; color: #696969; font-size: var(--text-xs); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+
+.category-picker legend { margin-bottom: 7px; }
+.category-picker details { border: 1px solid #dadada; border-radius: 6px; }
+.category-picker summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 43px;
+  padding: 8px 11px;
+  font-size: 1rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.category-picker summary::-webkit-details-marker { display: none; }
+.category-picker details[open] summary svg { transform: rotate(180deg); }
+.category-options { max-height: 190px; overflow-y: auto; border-block: 1px solid var(--line); }
+.category-options label {
+  flex-direction: row;
+  align-items: center;
+  min-height: 36px;
+  padding: 5px 11px;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.category-options label:hover { background: var(--pale); }
+.category-options input[type=checkbox] { width: 15px; height: 15px; margin: 0; flex: none; accent-color: var(--ink); }
+.category-add { display: flex; gap: 4px; align-items: center; padding: 5px; }
+.category-add input[name=newCategory] { min-width: 0; height: 36px; border: none; padding: 6px; }

@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import {
   colors, contains, downloadArchive, downloadWebsite, isBlock, isChannel, isEmptySlot, label, parseArchive,
-  matchesIndex, type Selection, previewItem, remove, saveArchive, searchItems, withItem, type Archive, type Item, type Channel, type Block,
+  indexField, matchesIndex, type Selection, previewItem, remove, saveArchive, searchItems, withItem, type Archive, type Item, type Channel, type Block,
 } from './archive'
 import { BlockArt, Dialog, Menu, ProjectCard, ProjectDate, ReferenceCredit } from './ui'
 import { BlockEditor, ChannelContents, ChannelEditor, ProfileEditor } from './Editors'
@@ -277,7 +277,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
           const contents = list && isChannel(item) ? items.filter(entry => contains(entry, item)) : []
           const count = contents.length
           const unit = contents.some(isChannel) ? 'item' : 'block'
-          const metadata = [item.discipline, item.projectDate?.slice(0, 4)].filter(Boolean).join(' · ')
+          const metadata = [item.discipline && indexField.discipline(item), item.projectDate?.slice(0, 4)].filter(Boolean).join(' · ')
           const tile = <button key={item.id} className={'tile ' + item.kind}
             aria-label={label(item)} aria-description={metadata || undefined} onClick={() => open(item)}>
             {!list ? <ProjectCard item={item} metadata={metadata} /> : isChannel(item) ? <>

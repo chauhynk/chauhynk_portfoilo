@@ -70,7 +70,7 @@ function VideoClip({ src, title }: { src: string, title: string }) {
 export function Viewer({ block, blocks, credits, english, setEnglish, close, edit, remove, navigate, readOnly, isReference, ownerActions }: ViewerProps) {
   const reference = isReference ? referenceFor(block) : undefined
   const translation = projectEnglish(block)
-  const bilingual = Object.values(translation).some(value => value?.trim())
+  const bilingual = Object.values(translation).some(value => value?.trim()) || block.additionalCategories?.some(c => c.english)
   const en = english && bilingual ? translation : undefined
   const title = en?.title || label(block)
   const description = en?.description || block.description.trim() || (reference ? previewDescription : '')
@@ -153,7 +153,7 @@ export function Viewer({ block, blocks, credits, english, setEnglish, close, edi
           <dt>Added</dt>
           <dd>{block.projectDate ? <time dateTime={block.projectDate}>{block.projectDate.replaceAll('-', '/')}</time> : '—'}</dd>
         </div>
-        <div><dt>Category</dt><dd>{en?.discipline || indexField.discipline(block)}</dd></div>
+        <div><dt>Category</dt><dd>{indexField.discipline(block, english)}</dd></div>
         <div><dt>Credits</dt><dd>{en?.credits || credits}</dd></div>
         {links.length > 0 && <div>
           <dt>Links</dt>

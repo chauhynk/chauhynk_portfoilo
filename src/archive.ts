@@ -1,4 +1,5 @@
 import { validCvDetails, type CvDetails } from './cvData'
+import { categoryNames, categoryText, type Category } from './categories'
 import type { ProjectText } from './projectText'
 import type { Collection } from './collections'
 import type { VideoLink } from './projectLinks'
@@ -28,6 +29,7 @@ export interface Block {
   projectId?: string
   collection?: Collection
   english?: ProjectText
+  additionalCategories?: Category[]
   discipline?: string
   projectDate?: string
   description: string
@@ -54,7 +56,7 @@ export const isEmptySlot = (item: Item) =>
 
 export type Selection = { discipline?: string, year?: string }
 export const indexField = {
-  discipline: (item: Item) => item.discipline ?? 'Uncategorized',
+  discipline: categoryText,
   year: (item: Item) => item.projectDate?.slice(0, 4) ?? 'Undated',
 }
 
@@ -71,7 +73,7 @@ export function searchItems(items: Item[], query: string) {
 
 export function matchesIndex(item: Item, selection: Selection) {
   if (isEmptySlot(item)) return !selection.discipline && !selection.year
-  return (!selection.discipline || indexField.discipline(item) === selection.discipline)
+  return (!selection.discipline || categoryNames(item).includes(selection.discipline))
     && (!selection.year || indexField.year(item) === selection.year)
 }
 
@@ -183,6 +185,9 @@ export function parseArchive(json: string): Archive {
         ids.has(item.id) || typeof item.title !== 'string' || typeof item.description !== 'string') invalid()
     ids.add(item.id)
     if (item.discipline !== undefined && (typeof item.discipline !== 'string' || !item.discipline.trim() || item.discipline.length > 60)) invalid()
+    if (isBlock(item) && item.additionalCategories !== undefined && (!Array.isArray(item.additionalCategories) ||
+      !item.additionalCategories.every(c => typeof c?.name === 'string' && c.name.trim() && c.name.length <= 60 &&
+        (c.english === undefined || (typeof c.english === 'string' && c.english.length <= 60))))) invalid()
     if (item.projectDate !== undefined && (typeof item.projectDate !== 'string' ||
         !/^\d{4}-\d{2}-\d{2}$/.test(item.projectDate))) invalid()
     if (!Array.isArray(item.channels) || !item.channels.every(id => typeof id === 'string' && id !== item.id)) invalid()
