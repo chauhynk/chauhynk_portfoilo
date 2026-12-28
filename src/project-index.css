@@ -1,6 +1,6 @@
 .index-page {
   --space: clamp(20px, 2.7vw, 58px);
-  --index-size: clamp(14px, .94vw, 20px);
+  --index-size: clamp(13px, .94vw, 20px);
   --index-cols: 4;
   --index-gap: calc(var(--index-size) * 1.2);
   --index-muted: #6c6c6c;
@@ -98,6 +98,9 @@
 .project-table td > button::after { content: ''; position: absolute; inset: 0; }
 .project-table .thumb { flex: none; width: 3.5em; height: 3.5em; }
 .project-table .image { object-fit: cover; }
+@media (max-width: 1060px) {
+  .index-page { --index-size: 14px; }
+}
 @media (max-width: 760px) {
   .index-page { --space: 16px; --index-cols: 2; --index-gap: calc(var(--index-size) * 1.5); }
   .project-index { padding: 24px 0 28px; }

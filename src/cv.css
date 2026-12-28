@@ -60,8 +60,15 @@
 .cv :is(td, th):last-child { padding-right: var(--cv-end); text-align: right; white-space: nowrap; }
 .cv-glyph { position: relative; color: transparent; }
 .cv-glyph > span { position: absolute; inset: 0; line-height: normal; text-align: center; color: #111; user-select: none; pointer-events: none; }
+@media screen and (min-width: 1061px) {
+  .cv {
+    font-size: clamp(12.5px, .9vw, 16px);
+    /* Keep the intro near its wide-screen line length without crowding the tables. */
+    grid-template-columns: minmax(0, 3.12fr) minmax(min(30em, 30%), 1fr);
+  }
+}
 @media (max-width: 1150px) {
-  .cv { --cv-ref: 3.6em; --cv-end: 0px; grid-template-columns: minmax(0, 1fr) 18em; }
+  .cv { --cv-ref: 3.6em; --cv-end: 0px; }
   .cv td { padding-bottom: .45em; }
 }
 @media (max-width: 1060px) {
