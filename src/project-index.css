@@ -7,6 +7,11 @@
   max-width: 2000px;
 }
 .project-index {
+  --heading-size: 2.22em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--heading-size) * 1.56) var(--index-gap);
   font-size: var(--index-size);
   padding: 1.25em 0 4.5em;
   color: #242424;
@@ -15,10 +20,13 @@
   justify-content: flex-start;
   gap: 0 .4em;
   align-items: center;
-  font-size: 2.22em;
+  font-size: var(--heading-size);
   line-height: 1.25;
   color: #333;
-  margin-bottom: 1.56em;
+}
+.project-index > :is(.index-columns, .cv) {
+  flex: 0 0 100%;
+  min-width: 0;
 }
 .project-index h1 a {
   color: var(--index-muted);
@@ -103,8 +111,8 @@
 }
 @media (max-width: 760px) {
   .index-page { --space: 16px; --index-cols: 2; --index-gap: calc(var(--index-size) * 1.5); }
-  .project-index { padding: 24px 0 28px; }
-  .project-index h1 { font-size: clamp(14px, 4.4vw, 30px); column-gap: .28em; margin-bottom: 1em; }
+  .project-index { --heading-size: clamp(14px, 4.4vw, 30px); padding: 24px 0 28px; row-gap: var(--heading-size); }
+  .project-index h1 { column-gap: .28em; }
   .index-columns { row-gap: 1.35em; }
   .index-columns h2, .cv aside h2 { margin-bottom: .4em; }
   .index-columns :is(button, a) { min-height: 34px; }

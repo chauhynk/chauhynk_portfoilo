@@ -9,16 +9,14 @@
   overflow-wrap: anywhere;
 }
 .cv-records { container-type: inline-size; grid-column: span 3; min-width: 0; }
-.cv aside { position: relative; }
 .cv aside section + section { margin-top: 2.65em; }
-.cv aside section:first-of-type h2 { padding-right: 4.6em; }
 .cv aside p { white-space: pre-line; line-height: 1.55; }
 .cv p + p, .cv p + a { margin-top: 1.35em; }
 .cv a { display: block; width: fit-content; max-width: 100%; text-decoration: none; }
 .cv a:hover { text-decoration: underline; text-underline-offset: .16em; }
 
 .cv-language { display: flex; align-items: center; width: fit-content; color: #888; }
-.cv .cv-language { position: absolute; top: 0; right: 0; }
+.project-index > .cv-language { margin-left: auto; flex: none; }
 .cv-language button { position: relative; }
 .cv-language button::after { content: ''; position: absolute; inset: -.5em -.1em; }
 .cv-language button[aria-pressed="true"] { color: #000; }

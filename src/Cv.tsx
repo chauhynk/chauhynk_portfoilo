@@ -53,6 +53,7 @@ export function Cv({ archive }: { archive: Archive }) {
   const location = (english && en.location) || cv.location
   const { email, instagram } = cv
   return <Frame.Provider value={frame}>
+    <CvLanguage english={english} select={setEnglish}/>
     <section className="cv" lang={english ? 'en' : 'ko'} aria-label={english ? archive.name + ' CV' : '윤찬혁 이력서'}>
       <div className="cv-records">
         {sections.map(({key, prefix, labels: kr, en: translated}, section) => {
@@ -71,7 +72,6 @@ export function Cv({ archive }: { archive: Archive }) {
         })}
       </div>
       <aside>
-        <CvLanguage english={english} select={setEnglish}/>
         {about && <section><h2><Text>{english ? 'About' : '소개'}</Text></h2>
           {about.split(/\n\s*\n/).map((p, i) => <p key={i}><Text delay={Math.min(i + 1, 4)}>{p}</Text></p>)}
         </section>}
