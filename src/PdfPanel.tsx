@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import type { PDFDocumentLoadingTask, PDFPageProxy, RenderTask } from 'pdfjs-dist'
+import { PdfBook } from './PdfBook'
+import type { PDFDocumentProxy, PDFDocumentLoadingTask, PDFPageProxy, RenderTask } from 'pdfjs-dist'
 import { openPdf } from './pdf'
 import type { PdfPreview } from './pdfPreview'
 
-type Props = { src: string, title: string, preview?: PdfPreview, cover?: string, gap: number }
+type Props = { book?: boolean, src: string, title: string, preview?: PdfPreview, cover?: string, gap: number }
 
-export function PdfPanel({ src, title, preview, cover, gap }: Props) {
+export function PdfPanel({ src, title, preview, cover, gap, book }: Props) {
   const panel = useRef<HTMLDivElement>(null)
+  const [bookDoc, setBookDoc] = useState<PDFDocumentProxy>()
   const [pages, setPages] = useState<PDFPageProxy[]>([])
   const [width, setWidth] = useState(0)
   const [near, setNear] = useState(false)
@@ -68,7 +70,9 @@ export function PdfPanel({ src, title, preview, cover, gap }: Props) {
       const first = await doc.getPage(1)
       if (closed) return
       setPages([first])
-      if (doc.numPages > 1) {
+      if (book && doc.numPages > 1) {
+        setBookDoc(doc)
+      } else if (doc.numPages > 1) {
         const rest = await Promise.all(Array.from({ length: doc.numPages - 1 }, (_, i) => doc.getPage(i + 2)))
         if (!closed) setPages([first, ...rest])
       }
@@ -78,7 +82,7 @@ export function PdfPanel({ src, title, preview, cover, gap }: Props) {
       closed = true
       void task?.destroy()
     }
-  }, [src, startPdf])
+  }, [src, startPdf, book])
 
   const ratio = preview?.ratio ?? 1
   let previewSrc = preview?.image
@@ -87,19 +91,27 @@ export function PdfPanel({ src, title, preview, cover, gap }: Props) {
     retryUrl.searchParams.set('retry', '1')
     previewSrc = retryUrl.href
   }
+  const placeholder = <>
+    {cover && <img className="pdf-cover" src={cover} alt="" fetchPriority={preview ? 'low' : 'high'}/>}
+    {previewSrc && previewState !== 'failed' && <img className="pdf-preview"
+      src={previewSrc} alt="" loading={cover || near ? 'eager' : 'lazy'}
+      fetchPriority={cover || near ? 'high' : 'auto'}
+      onLoad={e => {
+        void e.currentTarget.decode().then(() => setPreviewState('ready'), () => setPreviewState('failed'))
+      }}
+      onError={() => retry ? setPreviewState('failed') : setRetry(true)}/>}
+  </>
+  const first = pages[0]?.getViewport({ scale: 1 })
+  const showBook = book && (!first || bookDoc)
   return <div ref={panel} className="pdf-panel" style={{ marginTop: gap }} role="group" aria-label={title + ' PDF'}>
-    <div className="pdf-first" style={pages.length && width ? undefined : { aspectRatio: ratio }}>
-      {cover && <img className="pdf-cover" src={cover} alt="" fetchPriority={preview ? 'low' : 'high'}/>}
-      {previewSrc && previewState !== 'failed' && <img className="pdf-preview"
-        src={previewSrc} alt="" loading={cover || near ? 'eager' : 'lazy'}
-        fetchPriority={cover || near ? 'high' : 'auto'}
-        onLoad={e => {
-          void e.currentTarget.decode().then(() => setPreviewState('ready'), () => setPreviewState('failed'))
-        }}
-        onError={() => retry ? setPreviewState('failed') : setRetry(true)}/>}
-      {!!width && pages[0] && <PdfPage page={pages[0]} width={width} fail={setFailed}/>}
-    </div>
-    {!!width && pages.slice(1).map(page => <PdfPage key={page.pageNumber} page={page} width={width} fail={setFailed}/>)}
+    {showBook ? <PdfBook doc={bookDoc} ratio={first ? first.width / first.height : preview?.ratio ?? .72}
+      title={title} fail={setFailed}>{placeholder}</PdfBook> : <>
+      <div className="pdf-first" style={pages.length && width ? undefined : { aspectRatio: ratio }}>
+        {placeholder}
+        {!!width && pages[0] && <PdfPage page={pages[0]} width={width} fail={setFailed}/>}
+      </div>
+      {!!width && pages.slice(1).map(page => <PdfPage key={page.pageNumber} page={page} width={width} fail={setFailed}/>)}
+    </>}
     {failed && <a href={src} target="_blank" rel="noopener noreferrer">PDF 원본 열기 ↗</a>}
   </div>
 }

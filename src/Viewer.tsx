@@ -126,7 +126,7 @@ export function Viewer({ block, blocks, credits, english, setEnglish, close, edi
             const mediaTitle = title + ' ' + (i + 1)
             if (typeof src !== 'string') return <InlineVideo key={src.href} link={src} title={mediaTitle} gap={gap}
               active={inline === src.href} play={() => playInline(src)}/>
-            if (isPdf(src)) return <PdfPanel key={src} src={src} title={mediaTitle} gap={gap} preview={block.pdfPreviews?.[src]}
+            if (isPdf(src)) return <PdfPanel key={src + (block.bookIndexes?.includes(i) ? '#book' : '')} src={src} book={block.bookIndexes?.includes(i)} title={mediaTitle} gap={gap} preview={block.pdfPreviews?.[src]}
               cover={i === 0 && block.gallery ? block.content : undefined}/>
             if (isVideo(src)) return <VideoClip key={src} src={src} title={mediaTitle} gap={gap}/>
             const image = <img key={src} src={src} alt={mediaTitle} style={{ marginTop: gap }} loading={i ? 'lazy' : 'eager'}/>

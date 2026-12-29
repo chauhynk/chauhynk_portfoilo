@@ -26,6 +26,7 @@ export interface Block {
   title: string
   credits?: string
   links?: string[]
+  bookIndexes?: number[]
   mediaSpacing?: MediaSpacing
   pdfPreviews?: PdfPreviews
   gallery?: (string | VideoLink)[]

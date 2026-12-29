@@ -124,8 +124,8 @@ export function Admin() {
 }
 
 type MediaFile = File | string
-function mediaEntry(file: MediaFile, gap?: number | null) {
-  return { file, gap: gap == null ? null : gapChoice(gap) }
+function mediaEntry(file: MediaFile, gap?: number | null, book = false) {
+  return { file, book, gap: gap == null ? null : gapChoice(gap) }
 }
 function reorder<T>(list: T[], index: number, delta: number) {
   const result = list.slice()
@@ -168,7 +168,7 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
   const [cover, setCover] = useState<MediaFile | undefined>(project?.cover)
   const [defaultGap, setDefaultGap] = useState(() => gapChoice(project?.mediaSpacing?.defaultGap ?? defaultMediaGap))
   const [media, setMedia] = useState(() => project?.images.map((file, i) =>
-    mediaEntry(file, project.mediaSpacing?.before?.[i])) ?? [])
+    mediaEntry(file, project.mediaSpacing?.before?.[i], project.bookIndexes?.includes(i))) ?? [])
   const [videoUrl, setVideoUrl] = useState('')
   const [videoError, setVideoError] = useState('')
   function withVideo() {
@@ -241,6 +241,7 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
     }
     save({collection, english: translation, id: project?.id ?? crypto.randomUUID(), title: field('title'), description: field('description'),
       projectDate: field('date'), discipline, additionalCategories, credits: field('credits'), links, cover,
+      bookIndexes: ordered.flatMap((entry, i) => entry.book ? [i] : []),
       images: ordered.map(entry => entry.file), mediaSpacing: mediaSpacing(defaultGap, ordered)})
   }
   return <form onSubmit={submit}>
@@ -287,7 +288,7 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
         <button type="button" disabled={!media.some(entry => entry.gap !== null)}
           onClick={() => setMedia(media.map(entry => ({ ...entry, gap: null })))}>Apply to all</button>
       </div>}
-      {media.map(({file, gap}, i) => {
+      {media.map(({file, gap, book}, i) => {
         const link = typeof file === 'string' ? videoLink(file) : undefined
         return <Fragment key={i}>
           {i > 0 && <div className="gap-between">
@@ -302,10 +303,16 @@ function ProjectForm({ project, categories, collection, setCollection, save }: {
             </> : isPdf(file) ? <>
               <FileText size={24} aria-hidden="true"/>
               <span>{i+1} · PDF{typeof file !== 'string' && ' · ' + file.name}</span>
+              <select className="pdf-mode" aria-label={'PDF ' + (i+1) + ' display mode'} value={book ? 'book' : 'scroll'}
+                onChange={e => setMedia(media.map((entry, j) => j === i ? { ...entry, book: e.target.value === 'book' } : entry))}>
+                <option value="scroll">Scroll</option>
+                <option value="book">Book</option>
+              </select>
             </> : <><MediaPreview file={file}/><span>{i+1}{isVideo(file) && ' · Video'}</span></>}
             <Order index={i} length={media.length} move={d=>setMedia(reorder(media,i,d))}/>
             <button type="button" className="icon" aria-label={link || isVideo(file) ? 'Remove video' : isPdf(file) ? 'Remove PDF' : 'Remove image'} onClick={()=>setMedia(media.filter((_,j)=>i!==j))}><X size={16}/></button>
           </div>
+          {book && <p className="media-limits">첫 페이지가 표지입니다. 한 페이지짜리 PDF는 스크롤로 표시됩니다.</p>}
         </Fragment>
       })}
     </div>}

@@ -32,6 +32,7 @@ export type Project = {
   credits: string
   links?: string[]
   cover: string
+  bookIndexes?: number[]
   mediaSpacing?: MediaSpacing
   pdfPreviews?: PdfPreviews
   images: string[] // Ordered storage paths and YouTube/Vimeo URLs
@@ -68,6 +69,7 @@ export function publishedArchive(site: Site | null): Archive {
     const project: Block = { ...meta, pdfPreviews: previews, kind: 'block', type: 'image', channels: [], content: imageUrl(cover), gallery }
     return [project, ...gallery.map((entry, i) => ({
       ...project, id: meta.id + '_' + i, projectId: meta.id, gallery: undefined,
+      bookIndexes: meta.bookIndexes?.includes(i) ? [0] : undefined,
       content: typeof entry === 'string' ? entry : entry.poster ?? project.content,
       embeddedVideo: typeof entry === 'string' ? undefined : entry,
     }))]
