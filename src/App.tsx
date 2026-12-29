@@ -10,7 +10,7 @@ import {
 import { prepareProject, BlockArt, Dialog, Menu, ProjectCard, ProjectDate, ReferenceCredit } from './ui'
 import { BlockEditor, ChannelContents, ChannelEditor, ProfileEditor } from './Editors'
 import { IndexHeading, ProjectIndex, ProjectTable } from './ProjectIndex'
-import { splitCollections } from './collections'
+import { compareProjectDates, splitCollections } from './collections'
 import { Cv } from './Cv'
 import { Viewer } from './Viewer'
 import logo from './y-logo.png'
@@ -65,8 +65,9 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
   const searchLabel = works ? 'Search works' : 'Search projects'
   const groups = { All: scoped, Channels: scoped.filter(isChannel), Blocks: scoped.filter(isBlock) }
   const visible = current ? [...groups[filter]] : scoped.filter(i => matchesIndex(i, selection))
-  if (order === 'Oldest first') visible.reverse()
   if (order === 'Name A–Z') visible.sort((a, b) => label(a).localeCompare(label(b)))
+  else if (!current) visible.sort((a, b) => compareProjectDates(a, b, order === 'Oldest first'))
+  else if (order === 'Oldest first') visible.reverse()
   const sequence = visible.filter(isBlock)
   const blanks = archive.items.filter(isEmptySlot).length
 

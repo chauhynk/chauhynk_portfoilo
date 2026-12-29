@@ -9,7 +9,7 @@ import { retainedPreviews } from './pdfPreview'
 import { checkVideo, isPdf, isVideo, mediaSizeLimit, videoTypes } from './media'
 import { projectEnglish } from './projectText'
 import { parseLinks, videoLink } from './projectLinks'
-import { collectionPath, moveProject, type Collection } from './collections'
+import { collectionPath, moveProject, sameDateGroup, type Collection } from './collections'
 import { App } from './App'
 import { GapPicker } from './GapPicker'
 import { defaultMediaGap, gapChoice, mediaSpacing, type GapChoice } from './mediaSpacing'
@@ -450,7 +450,7 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
     const id = isBlock(item) && item.projectId ? item.projectId : item.id
     const project = site.projects.find(p => p.id === id)
     const work = project?.collection === 'works'
-    const peers = site.projects.filter(p => (p.collection === 'works') === work)
+    const peers = project ? site.projects.filter(p => sameDateGroup(p, project)) : []
     function move(delta: -1 | 1) {
       const projects = project && moveProject(site.projects, project, delta)
       if (projects) void commit({ ...site, projects })
