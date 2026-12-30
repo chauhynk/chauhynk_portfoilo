@@ -1,10 +1,12 @@
-.index-page {
+.portfolio-header, .index-page {
   --space: clamp(20px, 2.7vw, 58px);
+  max-width: 2000px;
+}
+.index-page {
   --index-size: clamp(13px, .94vw, 20px);
   --index-cols: 4;
   --index-gap: calc(var(--index-size) * 1.2);
   --index-muted: #6c6c6c;
-  max-width: 2000px;
 }
 .project-index {
   --heading-size: 2.22em;
@@ -110,7 +112,8 @@
   .index-page { --index-size: 14px; }
 }
 @media (max-width: 760px) {
-  .index-page { --space: 16px; --index-cols: 2; --index-gap: calc(var(--index-size) * 1.5); }
+  .portfolio-header, .index-page { --space: 16px; }
+  .index-page { --index-cols: 2; --index-gap: calc(var(--index-size) * 1.5); }
   .project-index { --heading-size: clamp(14px, 4.4vw, 30px); padding: 24px 0 28px; row-gap: var(--heading-size); }
   .project-index h1 { column-gap: .28em; }
   .index-columns { row-gap: 1.35em; }

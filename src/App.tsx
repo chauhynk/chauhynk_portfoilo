@@ -13,7 +13,6 @@ import { IndexHeading, ProjectIndex, ProjectTable } from './ProjectIndex'
 import { compareProjectDates, splitCollections } from './collections'
 import { Cv } from './Cv'
 import { Viewer } from './Viewer'
-import logo from './y-logo.png'
 
 const filters = ['All', 'Channels', 'Blocks'] as const
 type Filter = typeof filters[number]
@@ -211,9 +210,6 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
 
   return <>
     <header className="portfolio-header">
-      <button className="home-logo" aria-label="All projects" onClick={() => { resetIndex(); go() }}>
-        <img src={logo} width="44" height="44" alt="" />
-      </button>
       <input type="search" className="project-search" placeholder={searchLabel} aria-label={searchLabel}
         value={query} onChange={e => {
           if (showCv) {
