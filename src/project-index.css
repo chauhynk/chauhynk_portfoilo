@@ -15,7 +15,7 @@
   align-items: center;
   gap: calc(var(--heading-size) * 1.56) var(--index-gap);
   font-size: var(--index-size);
-  padding: 1.25em 0 4.5em;
+  padding: calc(1.25em - 8px) 0 4.5em;
   color: #242424;
 }
 .project-index h1 {
@@ -114,7 +114,7 @@
 @media (max-width: 760px) {
   .portfolio-header, .index-page { --space: 16px; }
   .index-page { --index-cols: 2; --index-gap: calc(var(--index-size) * 1.5); }
-  .project-index { --heading-size: clamp(14px, 4.4vw, 30px); padding: 24px 0 28px; row-gap: var(--heading-size); }
+  .project-index { --heading-size: clamp(14px, 4.4vw, 30px); padding: 16px 0 28px; row-gap: var(--heading-size); }
   .project-index h1 { column-gap: .28em; }
   .index-columns { row-gap: 1.35em; }
   .index-columns h2, .cv aside h2 { margin-bottom: .4em; }
