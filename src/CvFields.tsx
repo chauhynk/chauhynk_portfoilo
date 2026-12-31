@@ -10,7 +10,7 @@ export function readCv(data: FormData) {
     projects: [], work: [], activities: [],
   }
   const cvDetails: CvDetails = {
-    education: field('education'), location: field('location'), email: field('email'),
+    education: field('education'), location: field('location'), phone: field('phone'), email: field('email'),
     instagram: field('instagram').replace(/^@/, ''), projects: [], work: [], activities: [], english,
   }
   for (const {key, labels} of sections) {
@@ -65,6 +65,7 @@ export function CvFields({ profile }: { profile: Pick<Archive, 'cv' | 'cvDetails
       <label hidden={english}>활동 지역<input name="location" defaultValue={cv.location}/></label>
       <label hidden={!english}>Education<textarea name="educationEn" defaultValue={en.education} rows={2}/></label>
       <label hidden={!english}>Location<input name="locationEn" defaultValue={en.location}/></label>
+      <label>{english ? 'Phone' : '전화번호'}<input name="phone" type="tel" defaultValue={cv.phone}/></label>
       <label>이메일<input name="email" type="email" defaultValue={cv.email}/></label>
       <label>Instagram<input name="instagram" defaultValue={cv.instagram}/></label>
     </details>

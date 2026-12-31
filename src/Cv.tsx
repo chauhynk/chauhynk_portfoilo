@@ -51,7 +51,7 @@ export function Cv({ archive }: { archive: Archive }) {
   const about = (english && en.about) || koreanAbout
   const education = (english && en.education) || cv.education
   const location = (english && en.location) || cv.location
-  const { email, instagram } = cv
+  const { phone, email, instagram } = cv
   return <Frame.Provider value={frame}>
     <CvLanguage english={english} select={setEnglish}/>
     <section className="cv" lang={english ? 'en' : 'ko'} aria-label={english ? archive.name + ' CV' : '윤찬혁 이력서'}>
@@ -78,9 +78,10 @@ export function Cv({ archive }: { archive: Archive }) {
         {education && <section><h2><Text delay={4}>{english ? 'Education' : '학력'}</Text></h2>
           <p><Text delay={5}>{education}</Text></p>
         </section>}
-        {(location || email || instagram) && <section><h2><Text delay={6}>{english ? 'Contact' : '연락처'}</Text></h2>
+        {(location || phone || email || instagram) && <section><h2><Text delay={6}>{english ? 'Contact' : '연락처'}</Text></h2>
           <strong><Text delay={7}>{english ? archive.name : '윤찬혁'}</Text></strong>
           {location && <p><Text delay={7}>{location}</Text></p>}
+          {phone && <a href={'tel:' + phone.replace(/[^+0-9]/g, '')}><Text delay={8}>{phone}</Text></a>}
           {email && <a href={'mailto:' + email}><Text delay={8}>{email}</Text></a>}
           {instagram && <a href={'https://www.instagram.com/' + encodeURIComponent(instagram) + '/'} target="_blank" rel="noreferrer">
             <Text delay={8}>{'@' + instagram}</Text>

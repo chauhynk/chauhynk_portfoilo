@@ -14,11 +14,12 @@ type Content = {
 } & Record<typeof sections[number]['key'], string[][]>
 
 export type EnglishCv = Content & { about: string }
-export type CvDetails = Content & { email: string, instagram: string, english?: EnglishCv }
+export type CvDetails = Content & { phone?: string, email: string, instagram: string, english?: EnglishCv }
 
 export const defaults: CvDetails = {
   education: '건국대학교 산업디자인학과\n재학 중 · 2027년 졸업 예정',
   location: '대한민국 서울',
+  phone: '+82 10 9927 8455',
   email: 'chauhynk@gmail.com',
   instagram: 'chauhynk',
   projects: [
@@ -63,7 +64,7 @@ As I bring what I observe into my work, I sometimes question my own way of seein
 }
 
 export function cvContent(profile: { cv?: string, cvDetails?: CvDetails }) {
-  const cv = profile.cvDetails ?? defaults
+  const cv = { ...defaults, ...profile.cvDetails }
   const about = profile.cv || (profile.cvDetails ? '' : introduction)
   if (cv.english) return { cv, about, en: cv.english }
 
@@ -91,6 +92,7 @@ function validContent(value: Content, translated: boolean) {
 
 export function validCvDetails(value: CvDetails) {
   return validContent(value, false) && typeof value.email === 'string' && typeof value.instagram === 'string'
+    && (value.phone === undefined || typeof value.phone === 'string')
     && (value.english === undefined || (validContent(value.english, true) && typeof value.english.about === 'string'
       && sections.every(({key}) => value.english![key].length === value[key].length)))
 }
