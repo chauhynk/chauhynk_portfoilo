@@ -1,7 +1,8 @@
 import { createContext, useContext, useLayoutEffect, useState } from 'react'
-import type { Archive } from './archive'
+import type { Archive, Block } from './archive'
+import { prepareProject } from './ui'
 import { CvLanguage } from './CvLanguage'
-import { cvContent, sections } from './cvData'
+import { cvContent, cvProjectLinks, sections } from './cvData'
 import './cv.css'
 
 const Frame = createContext(0)
@@ -44,10 +45,13 @@ function Text({ children, delay = 0 }: { children: string, delay?: number }) {
   })}</>
 }
 
-export function Cv({ archive }: { archive: Archive }) {
+export function Cv({ archive, projects, openProject }: {
+  archive: Archive, projects: Block[], openProject: (project: Block, english: boolean) => void
+}) {
   const [english, setEnglish] = useState(false)
   const frame = useScrambleFrame(english)
   const { cv, about: koreanAbout, en } = cvContent(archive)
+  const links = cvProjectLinks(cv, en, projects)
   const about = (english && en.about) || koreanAbout
   const education = (english && en.education) || cv.education
   const location = (english && en.location) || cv.location
@@ -65,8 +69,17 @@ export function Cv({ archive }: { archive: Archive }) {
             <thead><tr>{[english ? 'Ref' : '번호', ...labels].map(label =>
               <th scope="col" key={label}><Text delay={delay}>{label}</Text></th>)}</tr></thead>
             <tbody>{rows.map((row, i) => <tr key={i}>
-              {[prefix + '.' + String(i + 1).padStart(2, '0'), ...row].map((text, j) =>
-                <td key={j}><Text delay={delay + Math.min(i + 1, 3)}>{(english && en[key][i]?.[j - 1]) || text}</Text></td>)}
+              {[prefix + '.' + String(i + 1).padStart(2, '0'), ...row].map((text, j) => {
+                const content = <Text delay={delay + Math.min(i + 1, 3)}>{(english && en[key][i]?.[j - 1]) || text}</Text>
+                const project = key === 'projects' && j === 1 && links[i].project
+                return <td key={j}>{project ? <a href={'#/cv/' + project.id}
+                  onPointerEnter={() => prepareProject(project)} onFocus={() => prepareProject(project)}
+                  onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+                    event.preventDefault()
+                    openProject(project, english)
+                  }}>{content}</a> : content}</td>
+              })}
             </tr>)}</tbody>
           </table>
         })}

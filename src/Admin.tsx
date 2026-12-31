@@ -505,7 +505,7 @@ function ManagedPortfolio({db, initial}: {db: SupabaseClient, initial: Snapshot}
           }}>
             <label>Name<input name="name" defaultValue={site.name} required pattern=".*\S.*" maxLength={60}/></label>
             <label>Portfolio introduction<textarea name="description" defaultValue={site.description} rows={3}/></label>
-            <CvFields profile={site}/>
+            <CvFields profile={archive}/>
             <button className="publish">Publish changes</button>
           </form> : dialog === 'reference' && reference ? <>
             <p>‘{label(reference)}’ 참고 이미지를 공개 포트폴리오에서 제외합니다.</p>

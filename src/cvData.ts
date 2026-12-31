@@ -1,3 +1,5 @@
+import type { Block } from './archive'
+
 export const introduction = `디자인을 한다는 것은 일상을 유심히 들여다보는 일이라고 생각합니다. 익숙함 속에서 무심코 지나쳐 온 것들을 발견하고, 그 안에 담긴 사람들의 삶과 이야기를 헤아리는 데 관심이 있습니다.
 
 관찰한 것을 옮기는 과정에서, 때로는 대상을 바라보는 제 자신의 시선을 의심합니다. 그저 보기 좋은 이미지를 만드는 데 몰두한 나머지, 처음 마주했던 대상의 의미를 잃어버리지는 않았는지 돌아봅니다.`
@@ -14,7 +16,7 @@ type Content = {
 } & Record<typeof sections[number]['key'], string[][]>
 
 export type EnglishCv = Content & { about: string }
-export type CvDetails = Content & { phone?: string, email: string, instagram: string, english?: EnglishCv }
+export type CvDetails = Content & { projectIds?: string[], phone?: string, email: string, instagram: string, english?: EnglishCv }
 
 export const defaults: CvDetails = {
   education: '건국대학교 산업디자인학과\n재학 중 · 2027년 졸업 예정',
@@ -84,6 +86,27 @@ export function cvContent(profile: { cv?: string, cvDetails?: CvDetails }) {
   return { cv, about, en }
 }
 
+// Existing CV titles predate project links and differ from the published titles.
+const originalProjects = new Map([
+  ['서남아시아 시장을 위한 AI 기반 CMF 디자인', 'ecabcafb-7ad0-4024-bcf9-d733b6ebbeb1'],
+  ['아파트와 주민들', '2faa80e8-6ded-4f88-92c1-d6045ba8a74d'],
+  ['TiPS', 'bd5c9ed4-fc58-4115-ac11-ef1e2a039b8a'],
+])
+
+export function cvProjectLinks(cv: CvDetails, en: EnglishCv, projects: Block[]) {
+  const normalize = (s?: string) => s?.normalize().trim().toLowerCase()
+  return cv.projects.map(([title], i) => {
+    const selected = cv.projectIds?.[i] ?? originalProjects.get(title) ?? 'auto'
+    if (selected !== 'auto') {
+      const project = projects.find(p => p.id === selected)
+      return { project, value: project?.id ?? '' }
+    }
+    const titles = [normalize(title), normalize(en.projects[i]?.[0])].filter(Boolean)
+    const matches = projects.filter(p => titles.includes(normalize(p.title)) || titles.includes(normalize(p.english?.title)))
+    return { project: matches.length === 1 ? matches[0] : undefined, value: 'auto' }
+  })
+}
+
 function validContent(value: Content, translated: boolean) {
   return value && typeof value.education === 'string' && typeof value.location === 'string'
     && sections.every(({key, labels}) => Array.isArray(value[key]) && value[key].every(row =>
@@ -92,6 +115,8 @@ function validContent(value: Content, translated: boolean) {
 
 export function validCvDetails(value: CvDetails) {
   return validContent(value, false) && typeof value.email === 'string' && typeof value.instagram === 'string'
+    && (value.projectIds === undefined || (Array.isArray(value.projectIds) && value.projectIds.length === value.projects.length
+      && value.projectIds.every(id => typeof id === 'string')))
     && (value.phone === undefined || typeof value.phone === 'string')
     && (value.english === undefined || (validContent(value.english, true) && typeof value.english.about === 'string'
       && sections.every(({key}) => value.english![key].length === value[key].length)))

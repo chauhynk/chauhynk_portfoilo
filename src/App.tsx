@@ -55,7 +55,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
   const channels = items.filter(isChannel)
   const blocks = items.filter(isBlock)
   const current = channels.find(c => c.id === view.id)
-  const showCv = view.id === 'cv' && !view.block
+  const showCv = view.id === 'cv'
   const active = blocks.find(b => b.id === view.block)
   const works = view.id === 'works'
   const collection = works ? 'works' : 'projects'
@@ -130,7 +130,11 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
     setView({ id: view.id, block: block?.id })
     const target = path(view.id, block?.id)
     // Reuse the viewer entry when switching works or reopening from the same list.
-    if (block && !active && !history.state?.viewer) {
+    if (showCv && !block && history.state?.cvViewer) {
+      history.back()
+    } else if (showCv && block && !active) {
+      history.pushState({ cvViewer: true }, '', target)
+    } else if (block && !active && !history.state?.viewer) {
       history.pushState({ viewer: true }, '', target)
     } else {
       history.replaceState(history.state, '', target)
@@ -251,7 +255,8 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
     <main className={current ? 'channel-page' : 'index-page'}>
       {!current ? <div className="project-index">
         <IndexHeading archive={archive} collection={showCv ? 'cv' : collection} reset={resetIndex}/>
-        {showCv ? <Cv archive={archive}/> :
+        {showCv ? <Cv archive={archive} projects={collections.projects.filter(isBlock)}
+          openProject={(project, english) => { setViewerEnglish(english); show(project) }}/> :
           <ProjectIndex archive={archive} collections={collections} collection={collection} indexItems={scoped} reset={resetIndex}
             selection={selection} select={select} list={list} setList={setList} />}
       </div> : <>
