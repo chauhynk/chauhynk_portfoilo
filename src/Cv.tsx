@@ -9,7 +9,7 @@ const Frame = createContext(0)
 const duration = 1100
 const interval = 55
 
-function useScrambleFrame(english: boolean) {
+function useScrambleFrame(english: boolean, contactOnly: boolean) {
   const [frame, setFrame] = useState(Infinity)
   useLayoutEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -25,7 +25,7 @@ function useScrambleFrame(english: boolean) {
       setFrame(elapsed >= duration ? Infinity : Math.floor(elapsed / interval))
     }, interval)
     return () => clearInterval(timer)
-  }, [english])
+  }, [english, contactOnly])
   return frame
 }
 
@@ -45,17 +45,42 @@ function Text({ children, delay = 0 }: { children: string, delay?: number }) {
   })}</>
 }
 
-export function Cv({ archive, projects, openProject }: {
+export function Cv({ archive, projects, openProject, contactOnly }: {
+  contactOnly: boolean
   archive: Archive, projects: Block[], openProject: (project: Block, english: boolean) => void
 }) {
   const [english, setEnglish] = useState(false)
-  const frame = useScrambleFrame(english)
+  const frame = useScrambleFrame(english, contactOnly)
   const { cv, about: koreanAbout, en } = cvContent(archive)
   const links = cvProjectLinks(cv, en, projects)
   const about = (english && en.about) || koreanAbout
   const education = (english && en.education) || cv.education
   const location = (english && en.location) || cv.location
   const { phone, email, instagram } = cv
+  const contactLabel = english ? 'Contact' : '연락처'
+  const identity = <>
+    <strong><Text delay={7}>{english ? archive.name : '윤찬혁'}</Text></strong>
+    {location && <p><Text delay={7}>{location}</Text></p>}
+  </>
+  const channels = [
+    { label: english ? 'Phone' : '전화', text: phone, href: 'tel:' + phone?.replace(/[^+0-9]/g, '') },
+    { label: english ? 'Email' : '이메일', text: email, href: 'mailto:' + email },
+    { label: 'Instagram', text: instagram && '@' + instagram, href: 'https://www.instagram.com/' + encodeURIComponent(instagram) + '/', external: true },
+  ]
+  const linksToContact = channels.map(({ label, text, href, external }) => {
+    if (!text) return null
+    const link = <a key={href} href={href} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>
+      <Text delay={8}>{text}</Text>
+    </a>
+    return contactOnly ? <section key={href}><h2><Text>{label}</Text></h2>{link}</section> : link
+  })
+  if (contactOnly) return <Frame.Provider value={frame}>
+    <CvLanguage english={english} select={setEnglish}/>
+    <section className="cv contact" lang={english ? 'en' : 'ko'} aria-label={contactLabel}>
+      <section><h2><Text>{contactLabel}</Text></h2>{identity}</section>
+      {linksToContact}
+    </section>
+  </Frame.Provider>
   return <Frame.Provider value={frame}>
     <CvLanguage english={english} select={setEnglish}/>
     <section className="cv" lang={english ? 'en' : 'ko'} aria-label={english ? archive.name + ' CV' : '윤찬혁 이력서'}>
@@ -91,14 +116,9 @@ export function Cv({ archive, projects, openProject }: {
         {education && <section><h2><Text delay={4}>{english ? 'Education' : '학력'}</Text></h2>
           <p><Text delay={5}>{education}</Text></p>
         </section>}
-        {(location || phone || email || instagram) && <section><h2><Text delay={6}>{english ? 'Contact' : '연락처'}</Text></h2>
-          <strong><Text delay={7}>{english ? archive.name : '윤찬혁'}</Text></strong>
-          {location && <p><Text delay={7}>{location}</Text></p>}
-          {phone && <a href={'tel:' + phone.replace(/[^+0-9]/g, '')}><Text delay={8}>{phone}</Text></a>}
-          {email && <a href={'mailto:' + email}><Text delay={8}>{email}</Text></a>}
-          {instagram && <a href={'https://www.instagram.com/' + encodeURIComponent(instagram) + '/'} target="_blank" rel="noreferrer">
-            <Text delay={8}>{'@' + instagram}</Text>
-          </a>}
+        {(location || phone || email || instagram) && <section><h2><Text delay={6}>{contactLabel}</Text></h2>
+          {identity}
+          {linksToContact}
         </section>}
       </aside>
     </section>

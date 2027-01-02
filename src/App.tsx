@@ -55,7 +55,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
   const channels = items.filter(isChannel)
   const blocks = items.filter(isBlock)
   const current = channels.find(c => c.id === view.id)
-  const showCv = view.id === 'cv'
+  const profilePage = view.id === 'cv' || view.id === 'contact' ? view.id : undefined
   const active = blocks.find(b => b.id === view.block)
   const works = view.id === 'works'
   const collection = works ? 'works' : 'projects'
@@ -71,7 +71,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
   const blanks = archive.items.filter(isEmptySlot).length
 
   // Warm only the first two lightweight previews, never the PDFs themselves.
-  const [firstPreview, secondPreview] = active || showCv ? [] : sequence.slice(0, 2).map(item => {
+  const [firstPreview, secondPreview] = active || profilePage ? [] : sequence.slice(0, 2).map(item => {
     const first = item.gallery?.[0]
     return typeof first === 'string' ? item.pdfPreviews?.[first]?.image : undefined
   })
@@ -86,8 +86,8 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
   }, [firstPreview, secondPreview])
 
   useEffect(() => {
-    document.title = name + ' / ' + (showCv ? 'CV' : works ? 'Works' : current?.title ?? title)
-  }, [name, title, current, showCv, works])
+    document.title = name + ' / ' + (profilePage === 'contact' ? 'Contact' : profilePage === 'cv' ? 'CV' : works ? 'Works' : current?.title ?? title)
+  }, [name, title, current, profilePage, works])
   function resetIndex() {
     setQuery('')
     select({})
@@ -98,7 +98,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
     const change = () => {
       const next = route()
       if (next.id !== view.id) {
-        if (!next.id || next.id === 'works' || next.id === 'cv') resetIndex()
+        if (!next.id || next.id === 'works' || next.id === 'cv' || next.id === 'contact') resetIndex()
         setFilter('All')
         window.scrollTo(0, 0)
       }
@@ -130,9 +130,9 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
     setView({ id: view.id, block: block?.id })
     const target = path(view.id, block?.id)
     // Reuse the viewer entry when switching works or reopening from the same list.
-    if (showCv && !block && history.state?.cvViewer) {
+    if (profilePage === 'cv' && !block && history.state?.cvViewer) {
       history.back()
-    } else if (showCv && block && !active) {
+    } else if (profilePage === 'cv' && block && !active) {
       history.pushState({ cvViewer: true }, '', target)
     } else if (block && !active && !history.state?.viewer) {
       history.pushState({ viewer: true }, '', target)
@@ -216,7 +216,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
     <header className="portfolio-header">
       <input type="search" className="project-search" placeholder={searchLabel} aria-label={searchLabel}
         value={query} onChange={e => {
-          if (showCv) {
+          if (profilePage) {
             history.pushState(null, '', path())
             setView(route())
             window.scrollTo(0, 0)
@@ -254,8 +254,8 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
     </header>
     <main className={current ? 'channel-page' : 'index-page'}>
       {!current ? <div className="project-index">
-        <IndexHeading archive={archive} collection={showCv ? 'cv' : collection} reset={resetIndex}/>
-        {showCv ? <Cv archive={archive} projects={collections.projects.filter(isBlock)}
+        <IndexHeading archive={archive} collection={profilePage ?? collection} reset={resetIndex}/>
+        {profilePage ? <Cv contactOnly={profilePage === 'contact'} archive={archive} projects={collections.projects.filter(isBlock)}
           openProject={(project, english) => { setViewerEnglish(english); show(project) }}/> :
           <ProjectIndex archive={archive} collections={collections} collection={collection} indexItems={scoped} reset={resetIndex}
             selection={selection} select={select} list={list} setList={setList} />}
@@ -297,7 +297,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
           </div>
         </div>
       </>}
-      {showCv ? null : !current && list ? <ProjectTable collection={collection} items={visible} open={open} sort={sort} actions={owner?.actions}/> :
+      {profilePage ? null : !current && list ? <ProjectTable collection={collection} items={visible} open={open} sort={sort} actions={owner?.actions}/> :
       <section className={list ? 'collection list' : 'collection grid'} aria-label="Portfolio items">
         {visible.map(item => {
           const contents = list && isChannel(item) ? items.filter(entry => contains(entry, item)) : []
@@ -323,7 +323,7 @@ export function App({ initial, readOnly, owner }: { initial: Archive, readOnly: 
           </div> : tile
         })}
       </section>}
-      {!showCv && !visible.length && <div className="empty">
+      {!profilePage && !visible.length && <div className="empty">
         <h2>{emptyFilter ? 'No matching items' : works ? 'No works yet' : 'Nothing here yet'}</h2>
         {emptyFilter ? <button className="secondary" onClick={() => { setQuery(''); setFilter('All'); if (!current) select({}) }}>Clear filters</button> :
           !readOnly && <button className="secondary" onClick={newBlock}><Plus size={16}/>Add a block</button>}

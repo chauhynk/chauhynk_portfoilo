@@ -8,6 +8,10 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+.cv.contact p { white-space: pre-line; }
+@media (max-width: 440px) {
+  .index-page .cv.contact { grid-template-columns: 1fr; row-gap: 1.8em; }
+}
 .cv-records { container-type: inline-size; grid-column: span 3; min-width: 0; }
 .cv aside section + section { margin-top: 2.65em; }
 .cv aside p { white-space: pre-line; line-height: 1.55; }

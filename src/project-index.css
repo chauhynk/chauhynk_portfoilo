@@ -43,7 +43,7 @@
   grid-template-columns: repeat(var(--index-cols), minmax(0, 1fr));
   gap: var(--index-gap);
 }
-.index-columns h2, .cv aside h2 {
+.index-columns h2, .cv h2 {
   font: inherit;
   color: var(--index-muted);
   padding-bottom: .28em;
@@ -117,10 +117,10 @@
   .project-index { --heading-size: clamp(14px, 4.4vw, 30px); padding: 16px 0 28px; row-gap: var(--heading-size); }
   .project-index h1 { column-gap: .28em; }
   .index-columns { row-gap: 1.35em; }
-  .index-columns h2, .cv aside h2 { margin-bottom: .4em; }
+  .index-columns h2, .cv h2 { margin-bottom: .4em; }
   .index-columns :is(button, a) { min-height: 34px; }
   .index-about { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--index-gap); }
-  .index-about h2, .index-about p { grid-column: 1 / -1; }
+  .index-about a:only-of-type, .index-about h2, .index-about p { grid-column: 1 / -1; }
   .index-about p { max-width: 38em; margin: .3em 0 .55em; }
   .index-view {
     grid-column: 1 / -1;

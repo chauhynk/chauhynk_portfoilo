@@ -5,16 +5,16 @@ import { collectionPath, type Collection } from './collections'
 import { prepareProject, ProjectThumbnail } from './ui'
 
 export function IndexHeading({ archive, collection, reset }: {
-  archive: Archive, collection: Collection | 'cv', reset: () => void
+  archive: Archive, collection: Collection | 'cv' | 'contact', reset: () => void
 }) {
   return <h1>
     <a href="#/" onClick={reset}>{archive.name}</a>
     <span className="slash">/</span>
     <a className="index-link" href="#/" aria-current={collection === 'projects' ? 'page' : undefined} onClick={reset}>{archive.title}</a>
     <span aria-hidden="true" className="index-dot">·</span>
-    <a className="index-link" href="#/works" aria-current={collection === 'works' ? 'page' : undefined} onClick={reset}>Works</a>
-    <span aria-hidden="true" className="index-dot">·</span>
     <a className="index-link about-link" href="#/cv" aria-current={collection === 'cv' ? 'page' : undefined}>About</a>
+    <span aria-hidden="true" className="index-dot">·</span>
+    <a className="index-link" href="#/contact" aria-current={collection === 'contact' ? 'page' : undefined}>Contact</a>
   </h1>
 }
 
@@ -58,6 +58,7 @@ export function ProjectIndex({ archive, collections, collection, reset, indexIte
 
   function total(key: Collection, title: string) {
     const count = collections[key].filter(item => !isEmptySlot(item)).length
+    if (key === 'works' && !count && collection !== 'works') return null
     return <a href={collectionPath(key)} aria-current={key === collection ? 'page' : undefined} onClick={reset}>
       {title}<span>{count}</span>
     </a>
