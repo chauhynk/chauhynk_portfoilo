@@ -59,8 +59,9 @@ export function Cv({ archive, projects, openProject, contactOnly }: {
   const location = (english && en.location) || cv.location
   const { phone, email, instagram } = cv
   const contactLabel = english ? 'Contact' : '연락처'
+  const Name = contactOnly ? 'span' : 'strong'
   const identity = <>
-    <strong><Text delay={7}>{english ? archive.name : '윤찬혁'}</Text></strong>
+    <Name><Text delay={7}>{english ? archive.name : '윤찬혁'}</Text></Name>
     {location && <p><Text delay={7}>{location}</Text></p>}
   </>
   const channels = [

@@ -42,7 +42,7 @@
 .contact-form button { color: var(--ink); min-height: 2.5em; }
 .contact-form button:disabled { cursor: default; }
 .mail-picker { flex-wrap: wrap; }
-.mail-picker button:hover { text-decoration: underline; text-underline-offset: .18em; }
+.mail-picker button:hover, .mail-send:enabled:hover { text-decoration: underline; text-underline-offset: .18em; }
 .mail-limit { margin-left: auto; }
 .mail-file { padding-block: .15em; border-top: 1px solid var(--line); }
 .mail-file span:first-child { color: var(--ink); overflow-wrap: anywhere; margin-right: auto; }
@@ -58,17 +58,12 @@
 .mail-footer .mail-error { color: #a12420; }
 .contact-form .mail-send {
   flex: none;
-  justify-content: space-between;
-  min-width: 9.25em;
-  padding: .8em 1em;
-  gap: 1.6em;
-  border-radius: 2px;
-  background: #242424;
-  color: white;
-  font-weight: 700;
+  margin-left: auto;
+  justify-content: flex-end;
+  min-width: 44px;
+  min-height: 44px;
 }
-.contact-form .mail-send:enabled:hover { background: #000; }
-.contact-form .mail-send:disabled { background: var(--index-muted); }
+.contact-form .mail-send:disabled { color: var(--index-muted); }
 @media (max-width: 760px) {
   .contact-form { margin-top: .5em; }
   .contact-form .drop-hint { display: none; }

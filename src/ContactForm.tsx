@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { ArrowUpRight, Check, Paperclip, X } from 'lucide-react'
+import { Paperclip, X } from 'lucide-react'
 import { addAttachments, contactFileTypes, fileSize, publicFormId, submitContact } from './contact'
 import './contact.css'
 
@@ -120,8 +120,8 @@ export function ContactForm({ english, email, formId }: { english: boolean, emai
           : status === 'sending' ? (english ? 'Sending…' : '전송 중…') : feedback[status][english ? 1 : 0]}
       </span>
       <button className="mail-send" type="submit" disabled={busy || status === 'sent'}>
-        {status === 'sent' ? <>{english ? 'Sent' : '전송 완료'}<Check aria-hidden="true"/></>
-          : <>{id ? english ? 'Send' : '보내기' : english ? 'Open email app' : '메일 앱 열기'}<ArrowUpRight aria-hidden="true"/></>}
+        {status === 'sent' ? (english ? 'Sent' : '전송 완료')
+          : id ? (english ? 'Send' : '보내기') : (english ? 'Open email app' : '메일 앱 열기')}
       </button>
     </div>
   </form>
