@@ -122,7 +122,6 @@
 @media (any-hover: hover) {
   .project-table td > button:hover .thumb { display: block; }
 }
-.project-table .image { object-fit: cover; }
 @media (max-width: 1060px) {
   .index-page { --index-size: 14px; }
 }
