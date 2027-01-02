@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { Paperclip, X } from 'lucide-react'
+import { ArrowUpRight, Paperclip, X } from 'lucide-react'
+import { Text, useScrambledPlaceholder } from './CvScramble'
 import { addAttachments, contactFileTypes, fileSize, publicFormId, submitContact } from './contact'
 import './contact.css'
 
@@ -25,6 +26,9 @@ export function ContactForm({ english, email, formId }: { english: boolean, emai
   const picker = useRef<HTMLInputElement>(null)
   const sender = useRef<HTMLInputElement>(null)
   const message = useRef<HTMLTextAreaElement>(null)
+  const emailHint = useScrambledPlaceholder('name@example.com', 3)
+  const subjectHint = useScrambledPlaceholder(english ? 'Subject (optional)' : '제목을 입력하세요 (선택)', 4)
+  const messageHint = useScrambledPlaceholder(english ? 'Write your message here.' : '문의 내용을 작성해 주세요.', 5)
   const busy = status === 'sending'
   const error = !busy && status !== 'idle' && status !== 'sent' && status !== 'draft'
   const resetStatus = () => setStatus('idle')
@@ -72,56 +76,57 @@ export function ContactForm({ english, email, formId }: { english: boolean, emai
 
   return <form className="contact-form" aria-labelledby="contact-heading" onSubmit={send} noValidate
     method="post" encType="multipart/form-data" aria-busy={busy}>
-    <h3 id="contact-heading" lang="en">Contact</h3>
+    <h3 id="contact-heading" lang="en"><Text delay={2}>Contact</Text></h3>
     <fieldset disabled={busy} onInput={resetStatus}>
       <input type="hidden" name="_gotcha" defaultValue=""/>
       <label className="mail-row">
-        <span>{english ? 'Your email' : '보내는 사람'}</span>
+        <span><Text delay={3}>{english ? 'Your email' : '보내는 사람'}</Text></span>
         <input ref={sender} name="fi-sender-email" type="email" autoComplete="email" required
-          autoCapitalize="none" maxLength={254} placeholder="name@example.com" aria-invalid={status === 'email'}/>
+          autoCapitalize="none" maxLength={254} placeholder={emailHint} aria-invalid={status === 'email'}/>
       </label>
       <label className="mail-row">
-        <span>{english ? 'Subject' : '제목'}</span>
-        <input name="fi-text-subject" maxLength={180} placeholder={english ? 'Subject (optional)' : '제목을 입력하세요 (선택)'}/>
+        <span><Text delay={4}>{english ? 'Subject' : '제목'}</Text></span>
+        <input name="fi-text-subject" maxLength={180} placeholder={subjectHint}/>
       </label>
       <label className="mail-row">
-        <span>{english ? 'Message' : '내용'}</span>
+        <span><Text delay={5}>{english ? 'Message' : '내용'}</Text></span>
         <textarea ref={message} name="fi-text-message" required rows={7} maxLength={10000}
-          placeholder={english ? 'Write your message here.' : '문의 내용을 작성해 주세요.'} aria-invalid={status === 'message'}/>
+          placeholder={messageHint} aria-invalid={status === 'message'}/>
       </label>
       <div className={'mail-row mail-files' + (dragging ? ' dragging' : '')}
         onDragOver={e => { e.preventDefault(); setDragging(Boolean(id) && !busy) }}
         onDragLeave={e => { if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) setDragging(false) }}
         onDrop={e => { e.preventDefault(); setDragging(false); if (id) attach(e.dataTransfer.files) }}>
-        <span>{english ? 'Attachments' : '첨부파일'}</span>
+        <span><Text delay={6}>{english ? 'Attachments' : '첨부파일'}</Text></span>
         {id ? <div>
           <input ref={picker} type="file" hidden multiple accept={contactFileTypes}
             onChange={e => { attach(e.target.files); e.target.value = '' }}/>
           <div className="mail-picker">
             <button type="button" onClick={() => picker.current?.click()}>
-              <Paperclip aria-hidden="true"/>{english ? 'Add files' : '파일 추가'}
+              <Paperclip aria-hidden="true"/><span><Text delay={6}>{english ? 'Add files' : '파일 추가'}</Text></span>
             </button>
-            <span className="drop-hint">{english ? 'or drop them here' : '또는 여기에 파일을 놓으세요'}</span>
-            <span className="mail-limit">{english ? '25 MB total' : '총 25 MB까지'}</span>
+            <span className="drop-hint"><Text delay={6}>{english ? 'or drop them here' : '또는 여기에 파일을 놓으세요'}</Text></span>
+            <span className="mail-limit"><Text delay={6}>{english ? '25 MB total' : '총 25 MB까지'}</Text></span>
           </div>
           {files.map((file, i) => <div className="mail-file" key={i}>
             <span>{file.name}</span><span>{fileSize(file.size)}</span>
             <button type="button" aria-label={(english ? 'Remove ' : '삭제 ') + file.name}
               onClick={() => { setFiles(files.filter(f => f !== file)); resetStatus() }}><X aria-hidden="true"/></button>
           </div>)}
-        </div> : <span>{english ? 'Add files in your email app before sending.' : '메일 앱에서 파일을 첨부해 주세요.'}</span>}
+        </div> : <span><Text delay={6}>{english ? 'Add files in your email app before sending.' : '메일 앱에서 파일을 첨부해 주세요.'}</Text></span>}
       </div>
     </fieldset>
     <div className="mail-footer">
-      <span role="status" aria-live="polite" className={error ? 'mail-error' : undefined}>
-        {status === 'idle' ? (id
+      <span role="status" aria-live={status === 'idle' ? 'off' : 'polite'} className={error ? 'mail-error' : undefined}>
+        {status === 'idle' ? <Text delay={7}>{id
           ? english ? 'Forminit stores your email, message and files for this inquiry.' : '문의 접수 시 이메일과 내용, 첨부파일이 Forminit에 저장됩니다.'
-          : english ? 'Review and send in your email app.' : '메일 앱에서 내용을 확인한 뒤 보내 주세요.')
+          : english ? 'Review and send in your email app.' : '메일 앱에서 내용을 확인한 뒤 보내 주세요.'}</Text>
           : status === 'sending' ? (english ? 'Sending…' : '전송 중…') : feedback[status][english ? 1 : 0]}
       </span>
       <button className="mail-send" type="submit" disabled={busy || status === 'sent'}>
-        {status === 'sent' ? (english ? 'Sent' : '전송 완료')
-          : id ? (english ? 'Send' : '보내기') : (english ? 'Open email app' : '메일 앱 열기')}
+        <span><Text delay={8}>{status === 'sent' ? (english ? 'Sent' : '전송 완료')
+          : id ? (english ? 'Send' : '보내기') : (english ? 'Open email app' : '메일 앱 열기')}</Text></span>
+        {status !== 'sent' && <ArrowUpRight aria-hidden="true"/>}
       </button>
     </div>
   </form>

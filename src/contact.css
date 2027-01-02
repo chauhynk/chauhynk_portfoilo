@@ -18,6 +18,10 @@
 }
 .contact-form .mail-row > :last-child { grid-column: 2 / -1; min-width: 0; }
 .contact-form .mail-row:focus-within, .contact-form .dragging { color: var(--ink); }
+.contact-form .mail-row:has(> [placeholder]:not(:placeholder-shown), .mail-file) > span:first-child {
+  color: var(--ink);
+  font-weight: 700;
+}
 .contact-form .mail-row input:not([type="file"]), .contact-form .mail-row textarea {
   padding: 0;
   border: 0;

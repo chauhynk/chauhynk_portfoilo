@@ -1,57 +1,17 @@
-import { createContext, useContext, useLayoutEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Archive, Block } from './archive'
 import { prepareProject } from './ui'
 import { ContactForm } from './ContactForm'
+import { CvScramble, Text } from './CvScramble'
 import { CvLanguage } from './CvLanguage'
 import { cvContent, cvProjectLinks, sections } from './cvData'
 import './cv.css'
-
-const Frame = createContext(0)
-const duration = 1100
-const interval = 55
-
-function useScrambleFrame(english: boolean, contactOnly: boolean) {
-  const [frame, setFrame] = useState(Infinity)
-  useLayoutEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setFrame(Infinity)
-      return
-    }
-    // Restart before the translated text is painted, keeping focus on the language button.
-    setFrame(0)
-    const start = performance.now()
-    const timer = window.setInterval(() => {
-      const elapsed = performance.now() - start
-      if (elapsed >= duration) clearInterval(timer)
-      setFrame(elapsed >= duration ? Infinity : Math.floor(elapsed / interval))
-    }, interval)
-    return () => clearInterval(timer)
-  }, [english, contactOnly])
-  return frame
-}
-
-// Keep the original glyph in the line box so the animation never changes wrapping.
-function Text({ children, delay = 0 }: { children: string, delay?: number }) {
-  const tick = useContext(Frame) - delay
-  if (tick >= 12) return children
-  return <>{Array.from(children, (char, i) => {
-    const seed = i * 7 + char.charCodeAt(0)
-    const reveal = 2 + Math.floor(7 * i / children.length) + seed % 4
-    if (tick >= reveal) return char
-    const pool = /[가-힣]/.test(char) ? 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ' :
-      /[0-9]/.test(char) ? '0123456789' : /[iljIft]/.test(char) ? 'iljt' :
-      /[a-z]/.test(char) ? 'abcdeknosuvxyz' : /[A-Z]/.test(char) ? 'ABCDEFHKLNRSTVXZ' : ''
-    if (!pool) return char
-    return <span key={i} className="cv-glyph">{char}<span aria-hidden="true">{pool[(seed + (tick + 10) * (seed % 5 + 1)) % pool.length]}</span></span>
-  })}</>
-}
 
 export function Cv({ archive, projects, openProject, contactOnly }: {
   contactOnly: boolean
   archive: Archive, projects: Block[], openProject: (project: Block, english: boolean) => void
 }) {
   const [english, setEnglish] = useState(false)
-  const frame = useScrambleFrame(english, contactOnly)
   const { cv, about: koreanAbout, en } = cvContent(archive)
   const links = cvProjectLinks(cv, en, projects)
   const about = (english && en.about) || koreanAbout
@@ -76,15 +36,15 @@ export function Cv({ archive, projects, openProject, contactOnly }: {
     </a>
     return contactOnly ? <section key={href}><h2><Text>{label}</Text></h2>{link}</section> : link
   })
-  if (contactOnly) return <Frame.Provider value={frame}>
+  if (contactOnly) return <CvScramble english={english} contactOnly={contactOnly}>
     <CvLanguage english={english} select={setEnglish}/>
     <section className="cv contact" lang={english ? 'en' : 'ko'} aria-label={contactLabel}>
       <section><h2><Text>{contactLabel}</Text></h2>{identity}</section>
       {linksToContact}
       {email && <ContactForm email={email} formId={cv.formId} english={english}/>}
     </section>
-  </Frame.Provider>
-  return <Frame.Provider value={frame}>
+  </CvScramble>
+  return <CvScramble english={english} contactOnly={contactOnly}>
     <CvLanguage english={english} select={setEnglish}/>
     <section className="cv" lang={english ? 'en' : 'ko'} aria-label={english ? archive.name + ' CV' : '윤찬혁 이력서'}>
       <div className="cv-records">
@@ -125,5 +85,5 @@ export function Cv({ archive, projects, openProject, contactOnly }: {
         </section>}
       </aside>
     </section>
-  </Frame.Provider>
+  </CvScramble>
 }
