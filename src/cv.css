@@ -9,7 +9,7 @@
   overflow-wrap: anywhere;
 }
 .cv.contact p { white-space: pre-line; }
-@media (max-width: 440px) {
+@media (max-width: 359px) {
   .index-page .cv.contact { grid-template-columns: 1fr; row-gap: 1.8em; }
 }
 .cv-records { container-type: inline-size; grid-column: span 3; min-width: 0; }

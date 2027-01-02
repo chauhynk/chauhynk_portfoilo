@@ -1,6 +1,7 @@
 import { createContext, useContext, useLayoutEffect, useState } from 'react'
 import type { Archive, Block } from './archive'
 import { prepareProject } from './ui'
+import { ContactForm } from './ContactForm'
 import { CvLanguage } from './CvLanguage'
 import { cvContent, cvProjectLinks, sections } from './cvData'
 import './cv.css'
@@ -79,6 +80,7 @@ export function Cv({ archive, projects, openProject, contactOnly }: {
     <section className="cv contact" lang={english ? 'en' : 'ko'} aria-label={contactLabel}>
       <section><h2><Text>{contactLabel}</Text></h2>{identity}</section>
       {linksToContact}
+      {email && <ContactForm email={email} formId={cv.formId} english={english}/>}
     </section>
   </Frame.Provider>
   return <Frame.Provider value={frame}>

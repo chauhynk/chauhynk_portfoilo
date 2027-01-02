@@ -18,6 +18,15 @@
 - **Admin → About & CV**에서 [국문·영문 CV](https://chauhynk.com/#/cv)의 소개, 학력, 연락처와 이력 표를 편집할 수 있습니다. **KR/EN**으로 편집 언어를 선택하세요. 행 추가·삭제, 연도, 이메일과 Instagram은 두 언어가 공유합니다. 영문 번역을 비워 둔 칸에는 국문 내용이 표시됩니다. 편집한 뒤 **Publish changes**로 저장합니다. 방문자는 상단 **About**에서 CV를 볼 수 있습니다. 프로젝트나 프로필을 처음 게시하면 참고 이미지가 모두 사라지고 직접 등록한 내용만 공개됩니다. 그 전에 참고 이미지를 하나씩 숨기려면 **⋯ → Remove reference → Remove**를 선택합니다.
 - 방문자 페이지는 Supabase Realtime을 구독합니다. 연결이 끊긴 경우 탭에 돌아올 때와 30초 간격으로 변경을 확인합니다. 여러 관리 창에서 이전 버전을 덮어쓰지 않도록 저장 시 버전을 대조합니다.
 
+### Contact 문의
+
+[Contact](https://chauhynk.com/#/contact)에서 보낸 이메일 주소, 제목, 본문과 첨부파일(합계 25 MB까지)은 Forminit에 저장됩니다. 알림 수신 주소와 보관 기간은 Forminit에서 관리합니다. 사이트에 표시되는 이메일을 변경해도 알림 수신 주소는 그대로입니다.
+
+- Forminit의 공개 폼에서 **Workflow → Send email notification**을 확인하고 답장 주소를 `{{sender.email}}`로 지정한 뒤 변경 사항을 게시합니다.
+- **Admin → About & CV → 학력 및 연락처**에서 공개 Form ID 또는 `https://forminit.com/f/…` 주소를 입력하고 **Publish changes**로 저장합니다. 비워서 저장하면 방문자의 메일 앱으로 연결됩니다. 설정이 없는 기존 프로필에는 배포용 기본 ID가 적용됩니다.
+
+### PDF와 영상
+
 기존 저장소에서 PDF를 올리려면 Supabase SQL Editor에서 [PDF 형식 추가](supabase/enable-pdf.sql)를 한 번 실행합니다. 암호가 없는 PDF를 Project media 또는 Work media에 추가하면 각 페이지가 가로폭에 맞춰 이어집니다. PDF 원본도 공개되므로 비공개 정보가 포함되지 않았는지 확인하세요.
 
 PDF 게시 시 첫 페이지의 미리보기를 별도로 저장합니다. 이전에 올린 PDF는 관리자 메뉴의 **Optimize PDFs**를 한 번 누르면 누락된 미리보기만 생성됩니다. 작업 중에는 탭을 열어 두세요. 원본이 준비되면 화면에 보이는 부분부터 미리보기를 대체합니다.
@@ -28,7 +37,7 @@ PDF 게시 시 첫 페이지의 미리보기를 별도로 저장합니다. 이�
 
 전용 Supabase 프로젝트에서 Data API를 켜고 Authentication → Users에서 관리자 한 명을 생성하고 이메일을 확인합니다. 가입을 받지 않으므로 공개 회원가입은 비활성화를 권장합니다. 관리자 페이지에서 해당 UID로 설정 SQL을 복사하여 SQL Editor에서 실행합니다. 직접 설정할 경우 [setup.sql](supabase/setup.sql)의 OWNER_USER_ID를 해당 UID로 바꿉니다. 이 SQL은 관리자만 쓸 수 있도록 행 수준 보안을 적용합니다. 공개 버킷에는 게시할 이미지만 올립니다.
 
-`.env.pages`에는 프로젝트 URL과 브라우저용 publishable key만 넣습니다. 비밀 키, 데이터베이스 비밀번호, service_role 키를 저장하지 마세요. `npm run dev -- --mode pages`로 공개 사이트와 /admin/을 확인할 수 있습니다. 아래 로컬 편집기와 공개 사이트의 데이터는 서로 독립적입니다.
+`.env.pages`에는 프로젝트 URL과 브라우저용 publishable key, 공개 Forminit 폼 ID(`VITE_CONTACT_FORM_ID`)를 넣습니다. 비밀 키, 데이터베이스 비밀번호, service_role 키를 저장하지 마세요. `npm run dev -- --mode pages`로 공개 사이트와 /admin/을 확인할 수 있습니다. 아래 로컬 편집기와 공개 사이트의 데이터는 서로 독립적입니다.
 
 ## 로컬 편집기
 

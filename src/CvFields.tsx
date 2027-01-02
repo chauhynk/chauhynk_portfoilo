@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { isBlock, type Archive, type Block } from './archive'
 import { splitCollections } from './collections'
+import { publicFormId } from './contact'
 import { CvLanguage } from './CvLanguage'
 import { cvContent, cvProjectLinks, sections, type CvDetails, type EnglishCv } from './cvData'
 
@@ -13,7 +14,7 @@ export function readCv(data: FormData) {
   const links = data.getAll('projectId')
   const projectIds: string[] = []
   const cvDetails: CvDetails = {
-    projectIds,
+    projectIds, formId: publicFormId(field('formId')),
     education: field('education'), location: field('location'), phone: field('phone'), email: field('email'),
     instagram: field('instagram').replace(/^@/, ''), projects: [], work: [], activities: [], english,
   }
@@ -83,6 +84,14 @@ export function CvFields({ profile }: { profile: Pick<Archive, 'cv' | 'cvDetails
       <label>{english ? 'Phone' : '전화번호'}<input name="phone" type="tel" defaultValue={cv.phone}/></label>
       <label>이메일<input name="email" type="email" defaultValue={cv.email}/></label>
       <label>Instagram<input name="instagram" defaultValue={cv.instagram}/></label>
+      <label>Contact · Forminit {english ? 'public form ID' : '공개 Form ID'}
+        <input name="formId" defaultValue={cv.formId} autoComplete="off" spellCheck={false}
+          placeholder="https://forminit.com/f/…"
+          onInput={({currentTarget: input}) => input.setCustomValidity(!input.value.trim() || publicFormId(input.value)
+            ? '' : english ? 'Use the public Form ID or submission URL.' : '공개 Form ID 또는 제출 URL을 입력하세요.')}/>
+      </label>
+      <small>{english ? 'Only enter a public ID, never an API key. Email notifications go to the address set in Forminit. Leave blank to open the mail app.'
+        : 'API 키를 입력하지 마세요. 문의는 Forminit에 설정한 주소로 전달됩니다. 비워 두면 메일 앱으로 연결됩니다.'}</small>
     </details>
   </>
 }

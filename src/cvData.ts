@@ -16,13 +16,14 @@ type Content = {
 } & Record<typeof sections[number]['key'], string[][]>
 
 export type EnglishCv = Content & { about: string }
-export type CvDetails = Content & { projectIds?: string[], phone?: string, email: string, instagram: string, english?: EnglishCv }
+export type CvDetails = Content & { projectIds?: string[], phone?: string, email: string, formId?: string, instagram: string, english?: EnglishCv }
 
 export const defaults: CvDetails = {
   education: '건국대학교 산업디자인학과\n재학 중 · 2027년 졸업 예정',
   location: '대한민국 서울',
   phone: '+82 10 9927 8455',
   email: 'chauhynk@gmail.com',
+  formId: import.meta.env?.VITE_CONTACT_FORM_ID,
   instagram: 'chauhynk',
   projects: [
     ['서남아시아 시장을 위한 AI 기반 CMF 디자인', '포스코스틸리온 × 건국대학교', '산학협력', '2026'],
@@ -117,6 +118,7 @@ export function validCvDetails(value: CvDetails) {
   return validContent(value, false) && typeof value.email === 'string' && typeof value.instagram === 'string'
     && (value.projectIds === undefined || (Array.isArray(value.projectIds) && value.projectIds.length === value.projects.length
       && value.projectIds.every(id => typeof id === 'string')))
+    && (value.formId === undefined || typeof value.formId === 'string')
     && (value.phone === undefined || typeof value.phone === 'string')
     && (value.english === undefined || (validContent(value.english, true) && typeof value.english.about === 'string'
       && sections.every(({key}) => value.english![key].length === value[key].length)))
