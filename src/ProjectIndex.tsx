@@ -100,9 +100,9 @@ function positionThumbnail({ currentTarget, clientX, pointerType }: PointerEvent
     currentTarget.style.removeProperty('--preview-size')
     return
   }
-  const size = Math.min(240, Math.floor(Math.min(innerWidth, innerHeight) * .4))
+  const size = Math.floor(Math.min(360, innerHeight * .6, innerWidth - cell.right - 24))
   const title = currentTarget.querySelector('.table-title')!.getBoundingClientRect()
-  const x = Math.min(Math.max(clientX, title.right) + 16, innerWidth - size - 8)
+  const x = Math.max(clientX, title.right) + 16
   // Keep the preview centered on the row, shifting only at the viewport edges.
   const y = Math.min(cell.top + (cell.height - size) / 2, innerHeight - size - 8)
   currentTarget.style.setProperty('--preview-size', size + 'px')
