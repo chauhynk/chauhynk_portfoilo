@@ -101,9 +101,10 @@ function positionThumbnail({ currentTarget, clientX, pointerType }: PointerEvent
     return
   }
   const size = Math.min(240, Math.floor(Math.min(innerWidth, innerHeight) * .4))
-  const x = Math.min(clientX + 16, innerWidth - size - 8)
-  // Flip above the row near the bottom so the title stays readable.
-  const y = cell.bottom + size + 12 <= innerHeight ? cell.bottom + 4 : cell.top - size - 4
+  const title = currentTarget.querySelector('.table-title')!.getBoundingClientRect()
+  const x = Math.min(Math.max(clientX, title.right) + 16, innerWidth - size - 8)
+  // Keep the preview centered on the row, shifting only at the viewport edges.
+  const y = Math.min(cell.top + (cell.height - size) / 2, innerHeight - size - 8)
   currentTarget.style.setProperty('--preview-size', size + 'px')
   currentTarget.style.setProperty('--preview-position', `translate(${x}px, ${Math.max(8, y)}px)`)
 }
@@ -119,7 +120,7 @@ export function ProjectTable({ items, open, sort, actions, collection }: {
         onPointerMove={positionThumbnail} onPointerLeave={event => event.currentTarget.style.removeProperty('--preview-size')}
         onFocus={() => prepareProject(item)} onClick={() => open(item)}>
         <span className="thumb" aria-hidden="true"><ProjectThumbnail item={item} /></span>
-        {label(item)}
+        <span className="table-title">{label(item)}</span>
       </button></td>
       <td>{item.discipline ? indexField.discipline(item) : '—'}</td>
       <td><div className="row-year">{item.projectDate?.slice(0, 4) ?? '—'}{actions?.(item)}</div></td>
