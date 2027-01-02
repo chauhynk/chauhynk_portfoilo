@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { ArrowUpRight, Check, Paperclip, SquarePen, X } from 'lucide-react'
+import { ArrowUpRight, Check, Paperclip, X } from 'lucide-react'
 import { addAttachments, contactFileTypes, fileSize, publicFormId, submitContact } from './contact'
 import './contact.css'
 
@@ -27,7 +27,6 @@ export function ContactForm({ english, email, formId }: { english: boolean, emai
   const message = useRef<HTMLTextAreaElement>(null)
   const busy = status === 'sending'
   const error = !busy && status !== 'idle' && status !== 'sent' && status !== 'draft'
-  const heading = english ? 'New message' : '메일 쓰기'
   const resetStatus = () => setStatus('idle')
 
   function attach(list: FileList | null) {
@@ -71,9 +70,9 @@ export function ContactForm({ english, email, formId }: { english: boolean, emai
     setStatus(result)
   }
 
-  return <form className="contact-form" aria-label={heading} onSubmit={send} noValidate
+  return <form className="contact-form" aria-labelledby="contact-heading" onSubmit={send} noValidate
     method="post" encType="multipart/form-data" aria-busy={busy}>
-    <h3><SquarePen aria-hidden="true"/>{heading}</h3>
+    <h3 id="contact-heading" lang="en">Contact</h3>
     <fieldset disabled={busy} onInput={resetStatus}>
       <input type="hidden" name="_gotcha" defaultValue=""/>
       <label className="mail-row">

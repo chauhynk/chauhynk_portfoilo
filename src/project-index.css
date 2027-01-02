@@ -43,13 +43,13 @@
   grid-template-columns: repeat(var(--index-cols), minmax(0, 1fr));
   gap: var(--index-gap);
 }
-.index-columns h2, .cv h2 {
+.index-columns h2, .cv h2, .contact-form h3 {
   font: inherit;
   color: var(--index-muted);
   padding-bottom: .28em;
   border-bottom: 1px solid var(--line);
-  margin-bottom: .72em;
 }
+.index-columns h2, .cv h2 { margin-bottom: .72em; }
 .index-columns :is(button, a) {
   display: flex;
   align-items: center;
