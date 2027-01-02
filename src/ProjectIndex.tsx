@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, type PointerEvent, type ReactNode } from 'react'
 import { indexField, matchesIndex, type Selection, isEmptySlot, label, type Archive, type Item } from './archive'
 import { categoryNames } from './categories'
 import { collectionPath, type Collection } from './collections'
@@ -93,6 +93,21 @@ export function ProjectIndex({ archive, collections, collection, reset, indexIte
   </div>
 }
 
+function positionThumbnail({ currentTarget, clientX, pointerType }: PointerEvent<HTMLButtonElement>) {
+  // The button's click target extends across the row. Only preview over its own column.
+  const cell = currentTarget.getBoundingClientRect()
+  if (pointerType === 'touch' || clientX >= cell.right) {
+    currentTarget.style.removeProperty('--preview-size')
+    return
+  }
+  const size = Math.min(240, Math.floor(Math.min(innerWidth, innerHeight) * .4))
+  const x = Math.min(clientX + 16, innerWidth - size - 8)
+  // Flip above the row near the bottom so the title stays readable.
+  const y = cell.bottom + size + 12 <= innerHeight ? cell.bottom + 4 : cell.top - size - 4
+  currentTarget.style.setProperty('--preview-size', size + 'px')
+  currentTarget.style.setProperty('--preview-position', `translate(${x}px, ${Math.max(8, y)}px)`)
+}
+
 export function ProjectTable({ items, open, sort, actions, collection }: {
   collection: Collection
   items: Item[], open: (item: Item) => void, sort: ReactNode, actions?: (item: Item) => ReactNode
@@ -100,8 +115,10 @@ export function ProjectTable({ items, open, sort, actions, collection }: {
   return <table className="project-table" aria-label="Portfolio items">
     <thead><tr><th><div>{collection === 'works' ? 'Work' : 'Project'}{sort}</div></th><th>Discipline</th><th>Year</th></tr></thead>
     <tbody>{items.map(item => <tr key={item.id}>
-      <td><button onPointerEnter={() => prepareProject(item)} onFocus={() => prepareProject(item)} onClick={() => open(item)}>
-        <span className="thumb"><ProjectThumbnail item={item} /></span>
+      <td><button onPointerEnter={event => { prepareProject(item); positionThumbnail(event) }}
+        onPointerMove={positionThumbnail} onPointerLeave={event => event.currentTarget.style.removeProperty('--preview-size')}
+        onFocus={() => prepareProject(item)} onClick={() => open(item)}>
+        <span className="thumb" aria-hidden="true"><ProjectThumbnail item={item} /></span>
         {label(item)}
       </button></td>
       <td>{item.discipline ? indexField.discipline(item) : '—'}</td>
